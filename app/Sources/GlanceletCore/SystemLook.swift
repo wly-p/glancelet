@@ -110,9 +110,10 @@ public enum SystemLook: String, CaseIterable, Sendable {
 
     private static func face(_ stats: SystemStats, _ t: Double) -> Frame {
         var c = Canvas()
-        c.text("CPU " + percent(stats[.cpu]), x: 3, baseline: 12, font: Fonts.label)
-        c.text("GPU " + percent(stats[.gpu]), x: 125, baseline: 12, font: Fonts.label, align: .right)
-        // The average of a few seconds, so that a short spike does not cause a panic.
+        for (x, metric) in columns {
+            c.text(metric.label.prefix(1) + percent(stats[metric]), x: x, baseline: 12, font: Fonts.label, align: .center)
+        }
+        // Memory is always fairly full, so only CPU and GPU affect the mood. The average of a few seconds, so that a short spike does not cause a panic.
         let load = [Metric.cpu, .gpu].compactMap { m -> Double? in
             let recent = (stats.history[m] ?? []).suffix(4)
             return recent.isEmpty ? nil : recent.reduce(0, +) / Double(recent.count)
