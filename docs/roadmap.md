@@ -14,8 +14,8 @@ Each stage is usable on its own and accepted before the next one starts.
 
 ![Style directions](images/style-directions.png)
 
-Stages 1, 2, 3 and 5 are built. They still need testing on the device: replug, sleep, a day of
-use, and setting up a blank Nano. Stage 6 has its packaging script, `app/scripts/release.sh`, which
+Stages 1, 2, 3 and 5 are built. Pause, lock, sleep, replug and quitting work on the device. Still
+to test: a full day of use and setting up a blank Nano. Stage 6 has its packaging script, `app/scripts/release.sh`, which
 needs a Developer ID certificate.
 
 ## Before going public
