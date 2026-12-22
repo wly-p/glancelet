@@ -1,10 +1,14 @@
+"Language" = "語言";
+"Same as macOS" = "跟隨 macOS";
+"Look" = "樣式";
+"System shows" = "系統項目";
+"Claude status" = "Claude 狀態";
+"Claude usage" = "Claude 用量";
 "Display preview" = "螢幕預覽";
 "Style" = "樣式";
 "Clock" = "時鐘";
 "System" = "系統";
 "Rotate" = "輪播";
-"Usage" = "用量";
-"Status" = "狀態";
 "Show Claude automatically" = "Claude 有事時自動顯示";
 "Waiting for you" = "等你";
 "Until you answer" = "直到你回覆";
@@ -43,7 +47,6 @@
 "Face" = "表情";
 "Water" = "水位";
 "Three tanks" = "三個水槽";
-"Show" = "顯示";
 "Connect Claude Code…" = "連接 Claude Code…";
 "Resume" = "繼續";
 "Pause" = "暫停";

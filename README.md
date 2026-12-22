@@ -26,6 +26,7 @@ reflashing the board.
 - Claude Code status: waiting for you, working, done or stopped, across several sessions
 - Claude usage limits, on their own or in turn with other screens
 - Six looks for the Claude screens
+- App in English and Traditional Chinese
 
 Planned:
 

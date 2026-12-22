@@ -48,33 +48,48 @@ func render(to path: String) {
     let calm = sample(0.27, 0.15, 0.63), hot = sample(0.92, 0.74, 0.86), edge = sample(1, nil, 1)
     let day = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 10, minute: 28, second: 40))!
     let at = { (t: Double) in Date(timeIntervalSinceReferenceDate: t) }
-    let frames = [
-        Style.clock.draw(Scene(now: day)),
-        Style.system.draw(Scene(now: at(1.2), system: calm)),
-        claude(.eyes, 0, at(12.5)), claude(.eyes, 4, at(12.5)), claude(.eyes, 1, at(10.8)), claude(.eyes, 6, at(12.5)),
-    ]
-    let full = ClaudeLook.allCases.flatMap { look in (0..<7).map { claude(look, $0, at(12.5)) } }
-    let brief = ClaudeLook.allCases.flatMap { look in [0, 1, 4].map { claude(look, $0, at(12.5)) } }
-    let looks = SystemLook.allCases.flatMap { look in [calm, hot, edge].map { look.draw($0, now: at(1.2)) } }
-    let clocks = ClockLook.allCases.flatMap { look in [day, day.addingTimeInterval(12 * 3600 + 8 * 60 - 20)].map { look.draw($0) } }
-    let turn = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 11))!
-    let flips = [0.0, 0.2, 0.38, 0.45, 0.6, 0.79].map { ClockLook.flip.draw(turn.addingTimeInterval($0)) }
-    write(frames, columns: 2, to: path)
-    write(brief, columns: 3, to: path.replacingOccurrences(of: ".png", with: "-claude.png"))
-    if ProcessInfo.processInfo.environment["FULL"] != nil { write(full, columns: 7, to: path.replacingOccurrences(of: ".png", with: "-claude-full.png")) }
-    write(clocks, columns: 2, to: path.replacingOccurrences(of: ".png", with: "-clock.png"))
-    if ProcessInfo.processInfo.environment["FLIP"] != nil { write(flips, columns: 3, to: path.replacingOccurrences(of: ".png", with: "-flip.png")) }
-    write(looks, columns: 3, to: path.replacingOccurrences(of: ".png", with: "-system.png"))
+    let noon = at(12.5)
+    let sheet = { (name: String, columns: Int, cells: [(String?, Frame)]) in
+        write(cells, columns: columns, to: path.replacingOccurrences(of: ".png", with: name + ".png"))
+        // The same picture for the Chinese README, with the names the app uses.
+        write(cells.map { ($0.0.map(chinese), $0.1) }, columns: columns, to: path.replacingOccurrences(of: ".png", with: name + ".zh-TW.png"))
+    }
+    sheet("", 2, [
+        ("Clock", Style.clock.draw(Scene(now: day))), ("System", Style.system.draw(Scene(now: at(1.2), system: calm))),
+        ("Claude status", claude(.eyes, 0, noon)), ("Claude usage", claude(.eyes, 4, noon)),
+        ("Working", claude(.eyes, 1, at(10.8))), ("Usage nearly spent", claude(.eyes, 5, noon)),
+    ])
+    sheet("-claude", 3, [ClaudeLook.eyes, .bigEyes, .words, .cat, .score, .icons].flatMap { look in
+        [(look.title(for: .status), claude(look, 0, noon)), (nil, claude(look, 1, noon)), (look.title(for: .usage), claude(look, 4, noon))]
+    })
+    sheet("-clock", 2, ClockLook.allCases.flatMap { look in
+        [(look.title, look.draw(day)), (nil, look.draw(day.addingTimeInterval(12 * 3600 + 8 * 60 - 20)))]
+    })
+    sheet("-system", 3, SystemLook.allCases.flatMap { look in
+        [(look.title, look.draw(calm, now: at(1.2))), (nil, look.draw(hot, now: at(1.2))), (nil, look.draw(edge, now: at(1.2)))]
+    })
 }
 
-func write(_ frames: [Frame], columns cols: Int, to path: String) {
-    let s = 4, gap = 16, rows = (frames.count + cols - 1) / cols
-    let w = cols * (128 * s + gap) + gap, h = rows * (64 * s + gap) + gap
+/// The app's own translation. Run from the app folder.
+func chinese(_ key: String) -> String {
+    let table = NSDictionary(contentsOfFile: "Resources/zh-Hant.lproj/Localizable.strings") as? [String: String]
+    guard let text = table?[key] else { print("no translation: \(key)"); return key }
+    return text
+}
+
+func write(_ cells: [(String?, Frame)], columns cols: Int, to path: String) {
+    let s = 4, gap = 16, caption = 44, row = caption + 64 * s, rows = (cells.count + cols - 1) / cols
+    let w = cols * (128 * s + gap) + gap, h = rows * (row + gap) + gap
     let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     ctx.setFillColor(CGColor(gray: 0.25, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
-    for (i, f) in frames.enumerated() {
-        let ox = gap + i % cols * (128 * s + gap), top = h - gap - i / cols * (64 * s + gap)
+    for (i, (name, f)) in cells.enumerated() {
+        let ox = gap + i % cols * (128 * s + gap), edge = h - gap - i / cols * (row + gap), top = edge - caption
+        if let name {
+            let text = NSAttributedString(string: name, attributes: [.font: NSFont.systemFont(ofSize: 28, weight: .semibold), .foregroundColor: NSColor.white])
+            ctx.textPosition = CGPoint(x: ox + 2, y: top + 14)
+            CTLineDraw(CTLineCreateWithAttributedString(text), ctx)
+        }
         ctx.setFillColor(CGColor(gray: 0, alpha: 1)); ctx.fill(CGRect(x: ox, y: top - 64 * s, width: 128 * s, height: 64 * s))
         for y in 0..<64 {
             ctx.setFillColor(y < 16 ? CGColor(red: 1, green: 0.85, blue: 0.2, alpha: 1) : CGColor(red: 0.35, green: 0.8, blue: 1, alpha: 1))

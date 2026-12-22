@@ -46,6 +46,7 @@ struct MenuPanel: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             LookOptions(model: model)
+            Divider()
             Toggle("Show Claude automatically", isOn: $model.showClaude)
             if !model.hooksInstalled {
                 Button("Connect Claude Code…") { settings() }
@@ -63,6 +64,7 @@ struct MenuPanel: View {
         }
         .padding(14)
         .frame(width: 344)
+        .environment(\.locale, model.language.locale)
     }
 
     private func settings() {
@@ -86,12 +88,7 @@ private struct LookOptions: View {
             .toggleStyle(.checkbox)
         }
         if shows(.clock) {
-            Picker("Clock look", selection: $model.clock) {
-                Text("Numbers").tag(ClockLook.numbers)
-                Text("Flip cards").tag(ClockLook.flip)
-                Text("Eyes").tag(ClockLook.eyes)
-                Text("Sun and moon").tag(ClockLook.sky)
-            }
+            LookRow(selection: $model.clock, options: ClockLook.allCases, name: \.title) { Text("Clock look") }
         }
         if shows(.system) { system }
         if shows(.claude) { ClaudeParts(model: model) }
@@ -110,18 +107,10 @@ private struct LookOptions: View {
     }
 
     @ViewBuilder private var system: some View {
-        Picker("System look", selection: $model.look) {
-            Text("Numbers").tag(SystemLook.numbers)
-            Text("Rings").tag(SystemLook.rings)
-            Text("Blocks").tag(SystemLook.blocks)
-            Text("Graph").tag(SystemLook.graph)
-            Text("Face").tag(SystemLook.face)
-            Text("Water").tag(SystemLook.water)
-            Text("Three tanks").tag(SystemLook.tanks)
-        }
+        LookRow(selection: $model.look, options: SystemLook.allCases, name: \.title) { Text("System look") }
         if model.look.takesTurns {
             HStack(spacing: 12) {
-                Text("Show")
+                Text("System shows")
                 Spacer()
                 ForEach(Metric.allCases, id: \.self) { metric in
                     Toggle(metric.label, isOn: Binding(get: { model.metrics.contains(metric) }, set: { model.setMetric(metric, $0) }))
@@ -138,28 +127,39 @@ private struct ClaudeParts: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        row(.status, Text("Status"), $model.looks.status)
-        row(.usage, Text("Usage"), $model.looks.usage)
+        row(.status, Text("Claude status"), $model.looks.status)
+        row(.usage, Text("Claude usage"), $model.looks.usage)
     }
 
     private func row(_ part: ClaudePart, _ title: Text, _ look: Binding<ClaudeLook>) -> some View {
-        HStack {
+        LookRow(selection: look, options: [.eyes, .bigEyes, .words, .cat, .score, .icons], name: { $0.title(for: part) }) {
             Toggle(isOn: Binding(get: { model.parts.contains(part) }, set: { model.setPart(part, $0) })) { title }
                 .toggleStyle(.checkbox)
                 .disabled(model.parts == [part])
-            Spacer()
-            Picker(selection: look) {
-                Text("Eyes").tag(ClaudeLook.eyes)
-                Text("Big eyes").tag(ClaudeLook.bigEyes)
-                Text("Large words").tag(ClaudeLook.words)
-                Text("Cat").tag(ClaudeLook.cat)
-                Text("Scoreboard").tag(ClaudeLook.score)
-                // The same look, named after what it draws.
-                (part == .status ? Text("Icon and time") : Text("Rings")).tag(ClaudeLook.icons)
-            } label: { title }
-            .labelsHidden()
-            .fixedSize()
         }
+    }
+}
+
+/// A label on the left and a list of looks on the right, all of the same width.
+private struct LookRow<Look: Hashable, Label: View>: View {
+    @Binding var selection: Look
+    let options: [Look]
+    let name: (Look) -> String
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        HStack {
+            label
+            Spacer()
+            picker.labelsHidden().frame(width: 150, alignment: .trailing)
+        }
+    }
+
+    @ViewBuilder private var picker: some View {
+        let picker = Picker("Look", selection: $selection) {
+            ForEach(options, id: \.self) { Text(LocalizedStringKey(name($0))).tag($0) }
+        }
+        if #available(macOS 26, *) { picker.buttonSizing(.flexible) } else { picker }
     }
 }
 
@@ -205,6 +205,11 @@ struct SettingsView: View {
         TabView {
             Form {
                 Toggle("Open at login", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+                Picker("Language", selection: $model.language) {
+                    Text("Same as macOS").tag(Language.system)
+                    Text(verbatim: "English").tag(Language.english)
+                    Text(verbatim: "繁體中文").tag(Language.chinese)
+                }
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
             }
             .tabItem { Label("General", systemImage: "gearshape") }
@@ -228,7 +233,7 @@ struct SettingsView: View {
                 if case .connected(let info) = model.status {
                     LabeledContent("Board", value: info.board)
                     LabeledContent("Screen", value: "\(info.width) × \(info.height)")
-                    LabeledContent("Firmware", value: info.firmware == 0 ? String(localized: "Old") : "\(info.firmware)")
+                    LabeledContent("Firmware", value: info.firmware == 0 ? tr("Old") : "\(info.firmware)")
                 }
                 if model.status != .off {
                     Section {
@@ -242,6 +247,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 460, height: 440)
+        .environment(\.locale, model.language.locale)
     }
 
     private func alert(_ alert: ClaudeAlert, _ title: Text, _ duration: Text) -> some View {

@@ -25,6 +25,7 @@ final class AppModel: ObservableObject {
     @Published var notice: String?
     @Published var paused = false { didSet { updatePower() } }
 
+    @Published var language = Language.chosen { didSet { Language.chosen = language } }
     @Published var style: StyleChoice { didSet { defaults.set(style.rawValue, forKey: "style"); tick() } }
     @Published var clock: ClockLook { didSet { defaults.set(clock.rawValue, forKey: "clock"); tick() } }
     @Published var look: SystemLook { didSet { defaults.set(look.rawValue, forKey: "look"); tick() } }
@@ -232,11 +233,11 @@ final class AppModel: ObservableObject {
     private func edit(_ change: () throws -> URL?) {
         do {
             let backup = try change()
-            notice = backup.map { String(localized: "Previous settings saved as \($0.lastPathComponent)") }
+            notice = backup.map { tr("Previous settings saved as \($0.lastPathComponent)") }
         } catch ClaudeHooks.Failure.unreadable {
-            notice = String(localized: "Nothing was changed: the settings file is not plain JSON.")
+            notice = tr("Nothing was changed: the settings file is not plain JSON.")
         } catch ClaudeHooks.Failure.changedMeanwhile {
-            notice = String(localized: "Nothing was changed: the settings file was being edited. Try again.")
+            notice = tr("Nothing was changed: the settings file was being edited. Try again.")
         } catch {
             notice = error.localizedDescription
         }
@@ -261,17 +262,17 @@ final class AppModel: ObservableObject {
     /// What is going on, and the one thing to do about it.
     var statusText: (title: String, advice: String?) {
         switch status {
-        case .off: (String(localized: "Disconnected"), String(localized: "Other programs can use the device now."))
-        case .searching: (String(localized: "No device"), String(localized: "Plug in the Nano, and allow the accessory if macOS asks."))
-        case .starting: (String(localized: "Starting…"), nil)
+        case .off: (tr("Disconnected"), tr("Other programs can use the device now."))
+        case .searching: (tr("No device"), tr("Plug in the Nano, and allow the accessory if macOS asks."))
+        case .starting: (tr("Starting…"), nil)
         case .connected(let info) where !info.displayFound:
-            (String(localized: "Display not found"), String(localized: "The Nano works. Check the four wires to the display."))
-        case .connected: (paused ? String(localized: "Paused") : String(localized: "Connected"), nil)
-        case .choosePort: (String(localized: "Several devices found"), String(localized: "Choose the one with the display."))
-        case .failed(.stuck): (String(localized: "The USB chip is stuck"), String(localized: "Unplug the Nano, wait 5 seconds, and plug it back in."))
-        case .failed(.busy): (String(localized: "Another program is using the device"), String(localized: "Close the serial monitor or dashboard that has it open."))
-        case .failed(.noReply): (String(localized: "The device does not answer"), String(localized: "Install the Glancelet firmware on the Nano."))
-        case .failed(.disconnected): (String(localized: "Connection lost"), String(localized: "Reconnecting…"))
+            (tr("Display not found"), tr("The Nano works. Check the four wires to the display."))
+        case .connected: (paused ? tr("Paused") : tr("Connected"), nil)
+        case .choosePort: (tr("Several devices found"), tr("Choose the one with the display."))
+        case .failed(.stuck): (tr("The USB chip is stuck"), tr("Unplug the Nano, wait 5 seconds, and plug it back in."))
+        case .failed(.busy): (tr("Another program is using the device"), tr("Close the serial monitor or dashboard that has it open."))
+        case .failed(.noReply): (tr("The device does not answer"), tr("Install the Glancelet firmware on the Nano."))
+        case .failed(.disconnected): (tr("Connection lost"), tr("Reconnecting…"))
         }
     }
 }
