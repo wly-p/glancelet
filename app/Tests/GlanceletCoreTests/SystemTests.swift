@@ -39,9 +39,9 @@ import Testing
 
     @Test func samplerReadsThisMac() {
         let sampler = SystemSampler()
-        sampler.sample()
-        Thread.sleep(forTimeInterval: 0.3)
-        sampler.sample()
+        // CPU use needs two readings, and macOS updates its counters only now and then.
+        let end = Date().addingTimeInterval(5)
+        repeat { sampler.sample(); Thread.sleep(forTimeInterval: 0.1) } while sampler.stats[.cpu] == nil && Date() < end
         for m in [Metric.cpu, .ram] { #expect((0...1).contains(sampler.stats[m] ?? -1)) }
     }
 }
