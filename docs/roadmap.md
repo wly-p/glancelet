@@ -15,8 +15,8 @@ Each stage is usable on its own and accepted before the next one starts.
 ![Style directions](images/style-directions.png)
 
 Stages 1, 2, 3 and 5 are built. Pause, lock, sleep, replug and quitting work on the device. Still
-to test: a full day of use and setting up a blank Nano. Stage 6 has its packaging script, `app/scripts/release.sh`, which
-needs a Developer ID certificate.
+to test: a full day of use and setting up a blank Nano. For stage 6,
+`app/scripts/release.sh` makes a signed and notarized DMG, which installs and runs on a second Mac.
 
 ## Before going public
 
