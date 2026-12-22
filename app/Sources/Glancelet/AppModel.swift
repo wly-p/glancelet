@@ -23,6 +23,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var hasUsage = false
     @Published private(set) var eventError: String?
     @Published var notice: String?
+    /// How far the firmware installation is, from 0 to 1, or nil when none is running.
+    @Published private(set) var installing: Double?
+    @Published private(set) var installProblem: String?
+    var onInstalled: (() -> Void)?
     @Published var paused = false { didSet { updatePower() } }
 
     @Published var language = Language.chosen { didSet { Language.chosen = language } }
@@ -219,6 +223,56 @@ final class AppModel: ObservableObject {
 
     func setAlert(_ alert: ClaudeAlert, _ on: Bool) { alerts = on ? alerts.union([alert]) : alerts.subtracting([alert]) }
 
+    var needsSetup: Bool {
+        guard installing == nil else { return false }
+        return status == .searching && isNew || status == .failed(.noReply)
+    }
+
+    /// True until a device has worked once.
+    var isNew: Bool { defaults.string(forKey: "port") == nil }
+
+    func installFirmware(on port: String) {
+        guard installing == nil else { return }
+        installing = 0
+        installProblem = nil
+        link.setEnabled(false)
+        let link = link, file = Bundle.main.url(forResource: "nano-328p", withExtension: "hex", subdirectory: "Firmware")
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = Result {
+                guard let file else { throw InstallError.badImage }
+                let image = try FirmwareImage(contentsOf: file)
+                let deadline = Date() + 10
+                while link.status != .off, Date() < deadline { Thread.sleep(forTimeInterval: 0.05) }
+                // USB serial chips can lock up when a port is reopened at once.
+                Thread.sleep(forTimeInterval: 1)
+                try FirmwareInstaller.install(image, port: port) { value in
+                    DispatchQueue.main.async { MainActor.assumeIsolated { self.installing = value } }
+                }
+            }
+            Thread.sleep(forTimeInterval: 1)
+            DispatchQueue.main.async { MainActor.assumeIsolated { self.finishInstalling(result, port) } }
+        }
+    }
+
+    private func finishInstalling(_ result: Result<Void, Error>, _ port: String) {
+        installing = nil
+        if case .failure(let error) = result { installProblem = Self.explain(error) }
+        link.usePort(port)
+        link.setEnabled(true)
+        onInstalled?()
+    }
+
+    private static func explain(_ error: Error) -> String {
+        switch error {
+        case InstallError.badImage: tr("The firmware file is missing or damaged. Download Glancelet again.")
+        case InstallError.wrongChip: tr("This board has a different chip. Glancelet needs a Nano with an ATmega328P.")
+        case InstallError.noBootloader: tr("The Nano did not answer. Unplug it, wait 5 seconds, plug it back in, and try again.")
+        case LinkError.stuck: tr("Unplug the Nano, wait 5 seconds, and plug it back in.")
+        case LinkError.busy: tr("Close the serial monitor or dashboard that has it open.")
+        default: tr("The installation did not finish. Try again; the board is not damaged.")
+        }
+    }
+
     /// Goes through every Claude screen with sample data.
     func startTour() { tourStart = Date(); tick() }
 
@@ -261,7 +315,8 @@ final class AppModel: ObservableObject {
 
     /// What is going on, and the one thing to do about it.
     var statusText: (title: String, advice: String?) {
-        switch status {
+        if installing != nil { return (tr("Installing firmware…"), tr("Keep the Nano plugged in.")) }
+        return switch status {
         case .off: (tr("Disconnected"), tr("Other programs can use the device now."))
         case .searching: (tr("No device"), tr("Plug in the Nano, and allow the accessory if macOS asks."))
         case .starting: (tr("Starting…"), nil)

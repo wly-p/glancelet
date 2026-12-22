@@ -30,6 +30,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             source.resume()
             signals.append(source)
         }
+        if model.isNew { SetupWindow.show(model) }
+    }
+
+    /// A half-written board would not start, so finish installing before quitting.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard model.installing != nil else { return .terminateNow }
+        model.onInstalled = { sender.reply(toApplicationShouldTerminate: true) }
+        return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) { model.shutDown() }

@@ -173,12 +173,13 @@ private struct StatusRow: View {
                 Circle().fill(color).frame(width: 8, height: 8)
                 Text(text.title).fontWeight(.medium)
                 Spacer()
-                if model.status == .off { Button("Connect") { model.setConnected(true) }.controlSize(.small) }
+                if model.status == .off, model.installing == nil { Button("Connect") { model.setConnected(true) }.controlSize(.small) }
                 if model.status == .failed(.noReply) { Button("Retry") { model.retry() }.controlSize(.small) }
             }
             if let advice = text.advice {
                 Text(advice).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            if model.needsSetup { Button("Setup guide…") { SetupWindow.show(model) }.controlSize(.small) }
             if case .choosePort(let ports) = model.status {
                 ForEach(ports, id: \.self) { port in
                     Button((port as NSString).lastPathComponent) { model.usePort(port) }.buttonStyle(.link)
@@ -198,7 +199,6 @@ private struct StatusRow: View {
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel
-    @State private var confirming = false
     @State private var confirmingUsage = false
 
     var body: some View {
@@ -234,6 +234,12 @@ struct SettingsView: View {
                     LabeledContent("Board", value: info.board)
                     LabeledContent("Screen", value: "\(info.width) × \(info.height)")
                     LabeledContent("Firmware", value: info.firmware == 0 ? tr("Old") : "\(info.firmware)")
+                }
+                Section {
+                    FirmwareControls(model: model)
+                    Button("Setup guide…") { SetupWindow.show(model) }
+                } footer: {
+                    if case .connected(let info) = model.status, info.firmware < FirmwareImage.currentVersion { Text("Newer firmware is available for this Nano.") }
                 }
                 if model.status != .off {
                     Section {
@@ -304,7 +310,7 @@ struct SettingsView: View {
                 if model.hooksInstalled {
                     Button("Remove Claude integration") { model.setHooks(false) }
                 } else {
-                    Button("Connect Claude Code…") { confirming = true }
+                    ConnectClaudeButton(model: model)
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
@@ -313,12 +319,6 @@ struct SettingsView: View {
                     if let notice = model.notice { Text(notice).textSelection(.enabled) }
                 }
             }
-        }
-        .confirmationDialog("Add hooks to Claude Code?", isPresented: $confirming) {
-            Button("Add hooks") { model.setHooks(true) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Glancelet adds \(ClaudeHooks.eventNames.count) hooks to \(model.hooks.path) that tell it when Claude is working, waiting or done. Your other settings stay as they are, and a backup is saved first.")
         }
     }
 }
