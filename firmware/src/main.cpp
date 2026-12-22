@@ -7,11 +7,15 @@
 // OLED and stores nothing. After IDLE_MS without data it plays an idle eye animation.
 //
 // Packet (Mac -> Nano): A5 5A type a b n data[n*8] crc8(type..data)
-//   'D'：a=page (0-7) b=first tile (0-15) n=tile count; a tile is 8x8 px, 8 bytes
-//   'F'：a=sequence b=0 n=0; end of a batch, requests an ack
+//   'D': a=page (0-7) b=first tile (0-15) n=tile count; a tile is 8x8 px, 8 bytes
+//   'F': a=sequence b=0 n=0; end of a batch, requests an ack
+//   'P': a=1 display on, a=0 off; b=0 n=0. Off also suppresses the idle animation.
+//   'C': a=contrast b=0 n=0
 // Ack (Nano -> Mac): A6 seq pages(bitmask written since the last ack) crc8(seq,pages)
 
 U8G2_SSD1306_128X64_NONAME_1_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
+
+#define FW_VERSION "1"
 
 const unsigned long IDLE_MS = 5000;
 const uint8_t HEAD = 4;
@@ -21,6 +25,8 @@ uint8_t sync = 0;      // 0: want A5  1: want 5A  2: in packet
 uint8_t rowsOk = 0;
 unsigned long lastData = 0;
 bool idle = true;
+bool powered = true;
+uint8_t contrast = 0xCF;
 
 uint8_t crc8(const uint8_t *p, uint8_t n) {
   uint8_t c = 0;
@@ -51,10 +57,17 @@ void handlePacket() {
       Wire.clearWireTimeoutFlag();
       freeBus();
       oled.initDisplay();
-      oled.setPowerSave(0);
+      oled.setContrast(contrast);
+      oled.setPowerSave(!powered);
     } else {
       rowsOk |= 1 << a;
     }
+  } else if (pkt[0] == 'P') {
+    powered = a;
+    oled.setPowerSave(!powered);
+  } else if (pkt[0] == 'C') {
+    contrast = a;
+    oled.setContrast(contrast);
   } else {
     uint8_t reply[4] = {0xA6, a, rowsOk, 0};
     reply[3] = crc8(reply + 1, 2);
@@ -64,7 +77,7 @@ void handlePacket() {
 }
 
 bool headerValid() {
-  if (pkt[0] == 'F') return pkt[2] == 0 && pkt[3] == 0;
+  if (pkt[0] == 'F' || pkt[0] == 'P' || pkt[0] == 'C') return pkt[2] == 0 && pkt[3] == 0;
   return pkt[0] == 'D' && pkt[1] < 8 && pkt[3] >= 1 && pkt[3] <= 16 && pkt[2] + pkt[3] <= 16;
 }
 
@@ -107,6 +120,7 @@ void setup() {
   pinMode(SDA, INPUT_PULLUP);
   pinMode(SCL, INPUT_PULLUP);
   delay(1);
+  Serial.print(F("GLANCELET fw=" FW_VERSION " board=nano-328p oled=128x64 yellow=16 caps=power,contrast\n"));
   Serial.print(F("BUS sda="));       // both should read 1
   Serial.print(digitalRead(SDA));
   Serial.print(F(" scl="));
@@ -114,6 +128,7 @@ void setup() {
   freeBus();
   Wire.setWireTimeout(25000, true);  // must precede begin(), or a bad bus hangs forever
   oled.begin();
+  oled.setContrast(contrast);
   Wire.beginTransmission(0x3C);
   Serial.println(Wire.endTransmission() ? F(" oled=FAIL") : F(" oled=OK"));
   Wire.clearWireTimeoutFlag();
@@ -127,5 +142,5 @@ void loop() {
     idle = false;
   }
   if (!idle && millis() - lastData > IDLE_MS) { idle = true; sync = 0; }
-  if (idle) drawEyes(millis());
+  if (idle && powered) drawEyes(millis());
 }
