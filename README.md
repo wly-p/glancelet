@@ -8,8 +8,8 @@ Glancelet drives a small OLED on an Arduino Nano over USB. The Mac renders every
 frame and the Nano only displays it, so you can change what is shown without
 reflashing the board.
 
-> **Status: early development.** The menu bar app can be built from source. There is no
-> download yet; see the [roadmap](docs/roadmap.md).
+> **Status: early release.** Tested with one kind of Nano and display; see
+> [known limits](#known-limits) and the [roadmap](docs/roadmap.md).
 
 ![Clock, system and Claude Code screens](docs/images/screens.png)
 
@@ -39,6 +39,16 @@ Planned:
 
 An Arduino Nano (ATmega328P) and a 0.96" 128x64 SSD1306 I2C OLED. See
 [hardware](docs/hardware.md) for wiring. Other boards and displays are not supported yet.
+
+## Install
+
+Requires macOS 14 or later.
+
+1. Download the `.dmg` from the [latest release](https://github.com/wly-p/glancelet/releases/latest).
+2. Open it and drag Glancelet to Applications.
+3. Open Glancelet and follow the setup guide.
+
+The app is signed and notarized by Apple.
 
 ## Build the app
 
@@ -84,6 +94,11 @@ replaces a status line you already have.
 | "Display not found" | Unplug the Nano and check the four wires |
 | The firmware does not install | Replug the Nano and try again; a failed attempt does not damage it |
 | Claude's screens stay empty | Open Settings > Claude and connect Claude Code, then start a new session |
+
+## Known limits
+
+- The USB chip on the Nano sometimes stops responding until you replug it. The cause is not known yet.
+- Not tested on real hardware: Nanos with the new bootloader or a CH340 chip, and Intel Macs.
 
 ## Try the prototype
 

@@ -6,7 +6,7 @@
 
 Glancelet 透過 USB 驅動 Arduino Nano 上的小型 OLED。畫面由 Mac 產生，Nano 只負責顯示，所以換內容不用重新燒錄。
 
-> **目前狀態：開發初期。** 選單列 App 可以自行編譯使用，還沒有提供下載，進度請看[開發計畫](docs/roadmap.md)（英文）。
+> **目前狀態：早期版本。** 目前只用一種 Nano 和螢幕測試過，請看[已知限制](#已知限制)和[開發計畫](docs/roadmap.md)（英文）。
 
 ![時鐘、系統與 Claude Code 畫面](docs/images/screens.zh-TW.png)
 
@@ -35,6 +35,16 @@ Glancelet 透過 USB 驅動 Arduino Nano 上的小型 OLED。畫面由 Mac 產�
 ## 硬體
 
 Arduino Nano（ATmega328P）和 0.96 吋 128x64 SSD1306 I2C OLED。接線方式請看[硬體說明](docs/hardware.md)（英文）。目前還不支援其他板子和螢幕。
+
+## 安裝
+
+需要 macOS 14 以上。
+
+1. 從[最新版本](https://github.com/wly-p/glancelet/releases/latest)下載 `.dmg`。
+2. 打開後，把 Glancelet 拖進「應用程式」。
+3. 打開 Glancelet，照設定引導操作。
+
+App 已簽署，並通過 Apple 公證。
 
 ## 編譯 App
 
@@ -76,6 +86,11 @@ Glancelet 不會出現在 Dock，請看上方選單列的眼睛圖示。
 | 出現「找不到螢幕」 | 拔掉 Nano，檢查四條線 |
 | 韌體裝不進去 | 重插 Nano 再試一次；安裝失敗不會弄壞板子 |
 | Claude 畫面沒有內容 | 到「設定 > Claude」連接 Claude Code，再開一個新對話 |
+
+## 已知限制
+
+- Nano 的 USB 晶片偶爾會停止回應，需要重插。原因還沒找到。
+- 還沒有實機測過：新版 bootloader 或 CH340 晶片的 Nano，以及 Intel Mac。
 
 ## 試用原型
 
