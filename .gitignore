@@ -6,3 +6,4 @@ xcuserdata/
 __pycache__/
 .venv/
 prototype/drafts/
+app/build/
