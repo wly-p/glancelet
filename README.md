@@ -28,17 +28,17 @@ reflashing the board.
 - Claude Code status: waiting for you, working, done or stopped, across several sessions
 - Claude usage limits, on their own or in turn with other screens
 - Six looks for the Claude screens
+- Setup guide that shows the wiring and installs the firmware from the app
 - App in English and Traditional Chinese
 
 Planned:
 
 - More styles: desk pet, player, scoreboard
-- Firmware installation from inside the app
 
 ## Hardware
 
 An Arduino Nano (ATmega328P) and a 0.96" 128x64 SSD1306 I2C OLED. See
-[hardware](docs/hardware.md) for wiring and flashing.
+[hardware](docs/hardware.md) for wiring. Other boards and displays are not supported yet.
 
 ## Build the app
 
@@ -52,12 +52,38 @@ app/scripts/build-app.sh
 open app/build/Glancelet.app
 ```
 
+`app/scripts/build-app.sh --universal` builds for Apple silicon and Intel. The Intel version has
+only been tried through Rosetta.
+
+## Set up
+
+The setup guide opens the first time you start the app, and later from Settings > Device:
+
+1. Connect the display to the Nano with four wires.
+2. Plug in the Nano.
+3. Choose **Install firmware**. This erases what is on the Nano and takes about ten seconds.
+4. Optionally connect Claude Code.
+
+Glancelet has no Dock icon; look for the eyes in the menu bar.
+
 To show Claude Code, open Settings > Claude and choose **Connect Claude Code**. This adds
 hooks to your Claude Code settings after saving a backup; the same page removes them.
 
 Usage limits need one more step on that page, **Connect usage limits**. Claude Code reports them only
 to a status line, while it runs in a terminal, and only for Pro, Max and Ultra plans. Glancelet never
 replaces a status line you already have.
+
+## Troubleshooting
+
+| Problem | Try |
+|---|---|
+| "No device" | Use a USB cable that carries data, and allow the accessory if macOS asks |
+| "The USB chip is stuck" | Unplug the Nano, wait 5 seconds, plug it back in |
+| "Another program is using the device" | Close the Arduino serial monitor or any other program using the Nano |
+| "The device does not answer" | Install the firmware from Settings > Device |
+| "Display not found" | Unplug the Nano and check the four wires |
+| The firmware does not install | Replug the Nano and try again; a failed attempt does not damage it |
+| Claude's screens stay empty | Open Settings > Claude and connect Claude Code, then start a new session |
 
 ## Try the prototype
 

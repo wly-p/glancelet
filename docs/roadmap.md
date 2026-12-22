@@ -14,8 +14,9 @@ Each stage is usable on its own and accepted before the next one starts.
 
 ![Style directions](images/style-directions.png)
 
-Stages 1 and 2 are built, along with receiving Claude Code events from stage 3. They still
-need testing on the device: replug, sleep, and a day of use.
+Stages 1, 2, 3 and 5 are built. They still need testing on the device: replug, sleep, a day of
+use, and setting up a blank Nano. Stage 6 has its packaging script, `app/scripts/release.sh`, which
+needs a Developer ID certificate.
 
 ## Before going public
 

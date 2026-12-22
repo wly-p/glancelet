@@ -25,16 +25,16 @@ Glancelet 透過 USB 驅動 Arduino Nano 上的小型 OLED。畫面由 Mac 產�
 - Claude Code 狀態：等你回覆、工作中、完成、中止，支援多個對話
 - Claude 用量額度：可以單獨顯示，也能和其他畫面輪流
 - 六種 Claude 樣式
+- 設定引導：顯示接線方式，並直接從 App 安裝韌體
 - App 支援英文與繁體中文
 
 預計加入：
 
 - 更多樣式：桌面寵物、播放器、記分板
-- 直接在 App 裡安裝韌體
 
 ## 硬體
 
-Arduino Nano（ATmega328P）和 0.96 吋 128x64 SSD1306 I2C OLED。接線與燒錄方式請看[硬體說明](docs/hardware.md)（英文）。
+Arduino Nano（ATmega328P）和 0.96 吋 128x64 SSD1306 I2C OLED。接線方式請看[硬體說明](docs/hardware.md)（英文）。目前還不支援其他板子和螢幕。
 
 ## 編譯 App
 
@@ -48,9 +48,34 @@ app/scripts/build-app.sh
 open app/build/Glancelet.app
 ```
 
+`app/scripts/build-app.sh --universal` 會編譯 Apple 晶片與 Intel 通用版本。Intel 版目前只透過 Rosetta 試過。
+
+## 設定
+
+第一次開啟 App 會出現設定引導，之後也可以從「設定 > 裝置」打開：
+
+1. 用四條線把螢幕接到 Nano。
+2. 插上 Nano。
+3. 按「**安裝韌體**」。這會清除 Nano 上原本的程式，大約需要 10 秒。
+4. 需要的話，連接 Claude Code。
+
+Glancelet 不會出現在 Dock，請看上方選單列的眼睛圖示。
+
 要顯示 Claude Code，請到「設定 > Claude」按「**連接 Claude Code**」。App 會先備份，再把 hooks 加進 Claude Code 設定；同一頁也可以移除。
 
 用量額度要在同一頁另外按「**連接用量額度**」。Claude Code 只會把這些數字傳給終端機裡的狀態列，而且限 Pro、Max、Ultra 方案。如果你已經有自己的狀態列，Glancelet 不會取代它。
+
+## 常見問題
+
+| 問題 | 解決方式 |
+|---|---|
+| 出現「沒有裝置」 | 換一條可以傳資料的 USB 線；如果 macOS 詢問配件，請選「允許」 |
+| 出現「USB 晶片卡住了」 | 拔掉 Nano，等 5 秒再插回去 |
+| 出現「其他程式正在使用裝置」 | 關閉 Arduino 序列埠監控視窗，或其他正在使用 Nano 的程式 |
+| 出現「裝置沒有回應」 | 從「設定 > 裝置」安裝韌體 |
+| 出現「找不到螢幕」 | 拔掉 Nano，檢查四條線 |
+| 韌體裝不進去 | 重插 Nano 再試一次；安裝失敗不會弄壞板子 |
+| Claude 畫面沒有內容 | 到「設定 > Claude」連接 Claude Code，再開一個新對話 |
 
 ## 試用原型
 

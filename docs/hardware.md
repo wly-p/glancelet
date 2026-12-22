@@ -18,7 +18,11 @@ VCC differs between batches and reversing them can destroy it.
 
 ## Flashing
 
-Requires PlatformIO and the Arduino AVR package from the Arduino IDE (for avrdude 8.0).
+The app installs the firmware itself: Settings > Device > Install firmware. It carries a compiled
+copy and works with both the old and the new Nano bootloader, though only the old one has been
+tested on a real board.
+
+To build and flash your own changes instead, use PlatformIO and the Arduino AVR package from the Arduino IDE (for avrdude 8.0).
 This replaces whatever is on the Nano. Quit anything that uses the serial port first.
 
 ```bash
@@ -26,6 +30,13 @@ This replaces whatever is on the Nano. Quit anything that uses the serial port f
 ```
 
 Set `NANO_PORT` if more than one board is connected.
+
+After changing the firmware, raise `FW_VERSION`, raise `FirmwareImage.currentVersion` in the app to
+match, and update the copy the app carries:
+
+```bash
+cp firmware/.pio/build/nano/firmware.hex app/Resources/Firmware/nano-328p.hex
+```
 
 ## Troubleshooting
 
