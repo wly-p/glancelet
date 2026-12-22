@@ -1,6 +1,6 @@
 # Specification
 
-What the first public release should do. Nothing in the app sections is built yet.
+What the first public release should do. The [roadmap](roadmap.md) tracks what is built.
 
 ## Principles
 

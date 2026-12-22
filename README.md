@@ -8,22 +8,41 @@ Glancelet drives a small OLED on an Arduino Nano over USB. The Mac renders every
 frame and the Nano only displays it, so you can change what is shown without
 reflashing the board.
 
-> **Status: early development.** The firmware and a Python prototype work today.
-> The macOS menu bar app does not exist yet; see the [roadmap](docs/roadmap.md).
+> **Status: early development.** The menu bar app can be built from source. There is no
+> download yet; see the [roadmap](docs/roadmap.md).
 
-![Prototype system pages](docs/images/system-pages.png)
+![Clock, system and Claude Code screens](docs/images/screens.png)
 
-## Planned
+## Features
 
-- Menu bar app with a live on-screen preview, usable without any hardware
-- Interchangeable styles: desk pet, player, scoreboard, clock, system stats
-- Claude Code status: working, waiting for you, done, across several sessions
+- Menu bar app with a live preview, usable without any hardware
+- Clock and system styles
+- Claude Code status: waiting for you, working, done or stopped, across several sessions
+
+Planned:
+
+- More styles: desk pet, player, scoreboard
 - Firmware installation from inside the app
 
 ## Hardware
 
 An Arduino Nano (ATmega328P) and a 0.96" 128x64 SSD1306 I2C OLED. See
 [hardware](docs/hardware.md) for wiring and flashing.
+
+## Build the app
+
+Requires macOS 14 or later and Xcode.
+
+```bash
+app/scripts/build-app.sh
+```
+
+```bash
+open app/build/Glancelet.app
+```
+
+To show Claude Code, open Settings > Claude and choose **Connect Claude Code**. This adds
+hooks to your Claude Code settings after saving a backup; the same page removes them.
 
 ## Try the prototype
 
@@ -40,7 +59,7 @@ uv run prototype/dashboard.py --preview out.png   # no hardware needed
 
 | Path | Contents |
 |---|---|
-| `app/` | macOS app (not started) |
+| `app/` | macOS app; `swift test` in this folder runs the tests |
 | `firmware/` | Arduino Nano firmware |
 | `prototype/` | Python prototype, kept as a reference |
 | `docs/` | [Specification](docs/spec.md), [protocol](docs/protocol.md), [hardware](docs/hardware.md), [roadmap](docs/roadmap.md) |

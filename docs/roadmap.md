@@ -14,6 +14,9 @@ Each stage is usable on its own and accepted before the next one starts.
 
 ![Style directions](images/style-directions.png)
 
+Stages 1 and 2 are built, along with receiving Claude Code events from stage 3. They still
+need testing on the device: replug, sleep, and a day of use.
+
 ## Before going public
 
 - Check the license of every bundled font

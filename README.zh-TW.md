@@ -6,20 +6,38 @@
 
 Glancelet 透過 USB 驅動 Arduino Nano 上的小型 OLED。畫面由 Mac 產生，Nano 只負責顯示，所以換內容不用重新燒錄。
 
-> **目前狀態：開發初期。** 韌體和 Python 原型已經可以使用，macOS 選單列 App 還沒開始做，進度請看[開發計畫](docs/roadmap.md)（英文）。
+> **目前狀態：開發初期。** 選單列 App 可以自行編譯使用，還沒有提供下載，進度請看[開發計畫](docs/roadmap.md)（英文）。
 
-![原型的系統頁面](docs/images/system-pages.png)
+![時鐘、系統與 Claude Code 畫面](docs/images/screens.png)
 
-## 預計功能
+## 功能
 
 - 選單列 App，內建即時預覽，沒有硬體也能用
-- 可切換的樣式：桌面寵物、播放器、記分板、時鐘、系統狀態
-- Claude Code 狀態：工作中、等你回覆、完成，支援多個對話
+- 時鐘與系統狀態樣式
+- Claude Code 狀態：等你回覆、工作中、完成、中止，支援多個對話
+
+預計加入：
+
+- 更多樣式：桌面寵物、播放器、記分板
 - 直接在 App 裡安裝韌體
 
 ## 硬體
 
 Arduino Nano（ATmega328P）和 0.96 吋 128x64 SSD1306 I2C OLED。接線與燒錄方式請看[硬體說明](docs/hardware.md)（英文）。
+
+## 編譯 App
+
+需要 macOS 14 以上和 Xcode。
+
+```bash
+app/scripts/build-app.sh
+```
+
+```bash
+open app/build/Glancelet.app
+```
+
+要顯示 Claude Code，請到「設定 > Claude」按「**連接 Claude Code**」。App 會先備份，再把 hooks 加進 Claude Code 設定；同一頁也可以移除。
 
 ## 試用原型
 
