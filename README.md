@@ -24,7 +24,7 @@ reflashing the board.
 - Menu bar app with a live preview, usable without any hardware
 - Four clocks, and seven looks for CPU, GPU and memory use
 - Claude Code status: waiting for you, working, done or stopped, across several sessions
-- Claude usage limits, on their own or in turn with the status
+- Claude usage limits, on their own or in turn with other screens
 - Six looks for the Claude screens
 
 Planned:

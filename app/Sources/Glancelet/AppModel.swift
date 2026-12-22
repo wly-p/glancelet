@@ -3,7 +3,7 @@ import GlanceletCore
 import ServiceManagement
 
 enum StyleChoice: String, CaseIterable, Identifiable {
-    case clock, system, usage, rotate
+    case clock, system, usage, claude, rotate
     var id: Self { self }
 }
 
@@ -31,7 +31,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var metrics: [Metric] { didSet { defaults.set(metrics.map(\.rawValue), forKey: "metrics"); tick() } }
     @Published private(set) var rotation: [Style] { didSet { defaults.set(rotation.map(\.rawValue), forKey: "rotation"); tick() } }
     @Published var claudeLook: ClaudeLook { didSet { defaults.set(claudeLook.rawValue, forKey: "claudeLook"); tick() } }
-    @Published var content: ClaudeContent { didSet { defaults.set(content.rawValue, forKey: "claudeContent"); tick() } }
     @Published var showClaude: Bool { didSet { defaults.set(showClaude, forKey: "showClaude"); tick() } }
     @Published var brightness: Double { didSet { defaults.set(brightness, forKey: "brightness"); link.setContrast(UInt8(brightness)) } }
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -61,7 +60,6 @@ final class AppModel: ObservableObject {
         let turns = defaults.stringArray(forKey: "rotation") ?? []
         rotation = turns.isEmpty ? Style.allCases : Style.allCases.filter { turns.contains($0.rawValue) }
         claudeLook = ClaudeLook(rawValue: defaults.string(forKey: "claudeLook") ?? "") ?? .eyes
-        content = ClaudeContent(rawValue: defaults.string(forKey: "claudeContent") ?? "") ?? .turns
         showClaude = defaults.bool(forKey: "showClaude")
         brightness = min(255, max(1, defaults.double(forKey: "brightness")))
         link = DeviceLink(preferredPort: defaults.string(forKey: "port"))
@@ -120,13 +118,13 @@ final class AppModel: ObservableObject {
         }
         let known = usage.current(at: now)
         if hasUsage == known.isEmpty { hasUsage = !known.isEmpty }
+        let session = sessions.scene(at: now)
         let new: Frame
         let interval: TimeInterval
         if let (screen, sample) = tour(at: now) {
             new = claudeLook.draw(screen, usage: sample, now: now)
             interval = ClaudeLook.interval(screen)
-        } else if showClaude, let screen = ClaudeScreen.choose(sessions.scene(at: now), limit: known.limit(at: now, hit: sessions.hitLimit(at: now)),
-                                                               hasUsage: hasUsage, content: content, at: now) {
+        } else if showClaude, let screen = ClaudeScreen.interruption(session, limit: known.limit(at: now, hit: sessions.hitLimit(at: now)), at: now) {
             new = claudeLook.draw(screen, usage: known, now: now)
             interval = ClaudeLook.interval(screen)
         } else {
@@ -134,9 +132,10 @@ final class AppModel: ObservableObject {
             case .clock: .clock
             case .system: .system
             case .usage: .usage
-            case .rotate: turn(at: now)
+            case .claude: .claude
+            case .rotate: turn(at: now, claude: session != nil)
             }
-            let scene = Scene(now: now, system: sampler.stats, clock: clock, look: look, metrics: metrics, claude: claudeLook, usage: known)
+            let scene = Scene(now: now, system: sampler.stats, clock: clock, look: look, metrics: metrics, claude: claudeLook, usage: known, session: session)
             interval = chosen.interval(scene)
             new = chosen.draw(scene)
         }
@@ -150,9 +149,9 @@ final class AppModel: ObservableObject {
         timer = next
     }
 
-    /// Styles take turns, 15 seconds each. Usage sits out while there is nothing to show.
-    private func turn(at now: Date) -> Style {
-        let ready = rotation.filter { $0 != .usage || hasUsage }
+    /// Styles take turns, 15 seconds each. Usage and Claude sit out while they have nothing to show.
+    private func turn(at now: Date, claude: Bool) -> Style {
+        let ready = rotation.filter { $0 == .usage ? hasUsage : $0 == .claude ? claude : true }
         return ready.isEmpty ? rotation[0] : ready[Int(now.timeIntervalSinceReferenceDate / 15) % ready.count]
     }
 

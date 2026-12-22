@@ -4,16 +4,14 @@
 "System" = "系統";
 "Rotate" = "輪播";
 "Usage" = "用量";
-"Take turns" = "輪流";
 "Claude look" = "Claude 樣式";
+"Big eyes" = "大眼睛";
+"Interrupt when Claude needs you" = "Claude 需要你時立即顯示";
+"Shows NEED YOU at once, and a reminder now and again when a usage limit is near." = "Claude 在等你時立即顯示 NEED YOU；用量快到上限時，偶爾提醒一下。";
 "Large words" = "大字";
 "Cat" = "小貓";
 "Scoreboard" = "記分板";
 "Icon and time" = "圖示＋時間";
-"Classic eyes" = "第一版大眼睛";
-"Claude shows" = "Claude 內容";
-"Status" = "狀態";
-"Status and usage in turn" = "狀態與用量輪流";
 "Preview all screens" = "預覽所有畫面";
 "Usage limits" = "用量額度";
 "Waiting for the first numbers" = "等待第一筆數字";
@@ -37,7 +35,6 @@
 "Water" = "水位";
 "Three tanks" = "三個水槽";
 "Show" = "顯示";
-"Show Claude Code when active" = "Claude Code 有動靜時顯示";
 "Connect Claude Code…" = "連接 Claude Code…";
 "Resume" = "繼續";
 "Pause" = "暫停";

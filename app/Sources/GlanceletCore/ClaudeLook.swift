@@ -2,7 +2,8 @@ import AppKit
 
 /// The ways to show Claude Code. Every look draws the same screens.
 public enum ClaudeLook: String, CaseIterable, Sendable {
-    case eyes, words, cat, score, icons, classic
+    case eyes, words, cat, score, icons
+    case bigEyes = "classic"
 
     public func draw(_ screen: ClaudeScreen, usage: ClaudeUsage, now: Date) -> Frame {
         var p = Painter(usage: usage.current(at: now), now: now)
@@ -14,9 +15,17 @@ public enum ClaudeLook: String, CaseIterable, Sendable {
             case .cat: p.cat(scene)
             case .score: p.score(scene)
             case .icons: p.icons(scene)
-            case .classic: p.classic(scene)
+            case .bigEyes: p.bigEyes(scene)
             }
             return p.c.frame
+        case .idle:
+            switch self {
+            case .cat: p.catIdle()
+            case .words: p.wordsIdle()
+            case .score: p.score(ClaudeScene(state: .done, name: "No sessions", count: 0))
+            case .eyes, .icons: p.eyesIdle(big: false)
+            case .bigEyes: p.eyesIdle(big: true)
+            }
         case .usage:
             if p.usage.isEmpty { p.noUsage() } else {
                 switch self {
@@ -25,7 +34,7 @@ public enum ClaudeLook: String, CaseIterable, Sendable {
                 case .cat: p.catUsage()
                 case .score: p.scoreUsage(nil)
                 case .icons: p.iconsUsage()
-                case .classic: p.classicUsage()
+                case .bigEyes: p.bigEyesUsage()
                 }
             }
         case .limit(let limit):
@@ -35,7 +44,7 @@ public enum ClaudeLook: String, CaseIterable, Sendable {
             case .cat: p.catLimit(limit)
             case .score: p.scoreLimit(limit)
             case .icons: p.iconsLimit(limit)
-            case .classic: p.classicLimit(limit)
+            case .bigEyes: p.bigEyesLimit(limit)
             }
         }
         // These can stay on for hours.
@@ -204,6 +213,29 @@ private struct Painter {
     func returns(_ l: ClaudeLimit) -> String { l.window.map { "back in " + left($0) } ?? "usage limit reached" }
     func returnTime(_ l: ClaudeLimit) -> String { l.window.map { moment($0.resets) } ?? "" }
     func spentTitle(_ l: ClaudeLimit) -> String { "\(l.label ?? "") \(percent(l.window))%" }
+
+    // MARK: No sessions
+
+    mutating func eyesIdle(big: Bool) {
+        header("Claude")
+        if big { pupils([36, 68], 18, 24, 26, look: Int(t / 3) % 2 == 0 ? 0.6 : 0.35) } else {
+            let blink = t.truncatingRemainder(dividingBy: 5) < 0.25
+            for x in [CGFloat(44), 84] { eye(x, 34, 24, blink ? 4 : 18) }
+        }
+        footer("No sessions")
+    }
+
+    mutating func wordsIdle() {
+        header("No sessions")
+        c.text("IDLE", x: 64, baseline: 55, font: Self.fitted("IDLE", 44, .heavy, width: 120), align: .center)
+    }
+
+    mutating func catIdle() {
+        header("Claude")
+        head(64)
+        catEyes([52, 76], open: t.truncatingRemainder(dividingBy: 5) > 0.25)
+        c.text("No sessions", x: 64, baseline: 62, font: Fonts.small(for: ""), align: .center)
+    }
 
     // MARK: Eyes
 
@@ -496,7 +528,7 @@ private struct Painter {
         }
     }
 
-    // MARK: Classic, after the first prototype
+    // MARK: Big eyes
 
     mutating func pupils(_ xs: [CGFloat], _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, look: CGFloat) {
         let blink = t.truncatingRemainder(dividingBy: 4) < 0.15
@@ -508,7 +540,7 @@ private struct Painter {
         }
     }
 
-    mutating func classic(_ s: ClaudeScene) {
+    mutating func bigEyes(_ s: ClaudeScene) {
         switch s.state {
         case .waiting:
             pupils([20, 55], 17, 27, 31, look: 0.6)
@@ -535,7 +567,7 @@ private struct Painter {
         name(s.name, baseline: 62)
     }
 
-    mutating func classicUsage() {
+    mutating func bigEyesUsage() {
         let first = usage.fiveHour ?? usage.week, small = Fonts.small(for: "")
         header("Claude", turn([first.map(left), asOf.map { "@" + $0 }]))
         let text = percent(usage.fiveHour), font = Self.fitted(text, 33, .semibold, width: 46), x = 6 + Canvas.textWidth(text, font)
@@ -552,7 +584,7 @@ private struct Painter {
         }
     }
 
-    mutating func classicLimit(_ l: ClaudeLimit) {
+    mutating func bigEyesLimit(_ l: ClaudeLimit) {
         if l.isOut {
             header("Limit hit", returnTime(l))
             arcs([40, 80], 24, radius: 11, width: 3, smiling: false)

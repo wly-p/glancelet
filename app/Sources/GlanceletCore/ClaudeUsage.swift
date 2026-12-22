@@ -74,26 +74,17 @@ public struct ClaudeLimit: Equatable, Sendable {
     public var window: ClaudeUsage.Window?
 }
 
-/// What the Claude screens go through while a session is active.
-public enum ClaudeContent: String, CaseIterable, Sendable { case status, usage, turns }
-
 public enum ClaudeScreen: Equatable, Sendable {
     case status(ClaudeScene)
+    case idle
     case usage
     case limit(ClaudeLimit)
 
-    /// What Claude has to show right now, or nil to leave the display to the other styles.
-    public static func choose(_ scene: ClaudeScene?, limit: ClaudeLimit?, hasUsage: Bool, content: ClaudeContent, at now: Date) -> ClaudeScreen? {
-        // Nothing may hide that Claude is waiting.
+    /// What is worth interrupting any other style for: Claude waiting, then a limit now and again.
+    public static func interruption(_ scene: ClaudeScene?, limit: ClaudeLimit?, at now: Date) -> ClaudeScreen? {
         if let scene, scene.state == .waiting { return .status(scene) }
-        let t = now.timeIntervalSinceReferenceDate
-        if let limit, t.truncatingRemainder(dividingBy: limit.isOut ? 30 : 60) < 15 { return .limit(limit) }
-        guard let scene else { return nil }
-        let usage = switch content {
-        case .status: false
-        case .usage: true
-        case .turns: t.truncatingRemainder(dividingBy: 15) >= 10
-        }
-        return usage && hasUsage ? .usage : .status(scene)
+        guard let limit else { return nil }
+        let slot = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: limit.isOut ? 30 : 60)
+        return slot < 15 ? .limit(limit) : nil
     }
 }

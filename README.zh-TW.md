@@ -21,7 +21,7 @@ Glancelet 透過 USB 驅動 Arduino Nano 上的小型 OLED。畫面由 Mac 產�
 - 選單列 App，內建即時預覽，沒有硬體也能用
 - 四種時鐘，以及七種 CPU、GPU、記憶體用量樣式
 - Claude Code 狀態：等你回覆、工作中、完成、中止，支援多個對話
-- Claude 用量額度：可以單獨顯示，也能和狀態輪流
+- Claude 用量額度：可以單獨顯示，也能和其他畫面輪流
 - 六種 Claude 樣式
 
 預計加入：

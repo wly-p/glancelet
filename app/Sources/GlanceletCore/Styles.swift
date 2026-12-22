@@ -9,8 +9,9 @@ public struct Scene: Sendable {
     public var metrics: [Metric]
     public var claude: ClaudeLook
     public var usage: ClaudeUsage
+    public var session: ClaudeScene?
 
-    public init(now: Date = Date(), system: SystemStats = SystemStats(), clock: ClockLook = .numbers, look: SystemLook = .numbers, metrics: [Metric] = Metric.allCases, claude: ClaudeLook = .eyes, usage: ClaudeUsage = ClaudeUsage()) {
+    public init(now: Date = Date(), system: SystemStats = SystemStats(), clock: ClockLook = .numbers, look: SystemLook = .numbers, metrics: [Metric] = Metric.allCases, claude: ClaudeLook = .eyes, usage: ClaudeUsage = ClaudeUsage(), session: ClaudeScene? = nil) {
         self.now = now
         self.system = system
         self.clock = clock
@@ -18,17 +19,21 @@ public struct Scene: Sendable {
         self.metrics = metrics
         self.claude = claude
         self.usage = usage
+        self.session = session
     }
 }
 
 public enum Style: String, CaseIterable, Sendable {
-    case clock, system, usage
+    case clock, system, usage, claude
+
+    private func screen(_ scene: Scene) -> ClaudeScreen { scene.session.map { .status($0) } ?? .idle }
 
     public func draw(_ scene: Scene) -> Frame {
         switch self {
         case .clock: scene.clock.draw(scene.now)
         case .system: scene.look.draw(scene.system, metrics: scene.metrics, now: scene.now)
         case .usage: scene.claude.draw(.usage, usage: scene.usage, now: scene.now)
+        case .claude: scene.claude.draw(screen(scene), usage: scene.usage, now: scene.now)
         }
     }
 
@@ -38,6 +43,7 @@ public enum Style: String, CaseIterable, Sendable {
         case .clock: scene.clock.interval(at: scene.now)
         case .system: scene.look.isAnimated ? 0.08 : 0.5
         case .usage: ClaudeLook.interval(.usage)
+        case .claude: ClaudeLook.interval(screen(scene))
         }
     }
 }

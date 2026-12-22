@@ -21,7 +21,7 @@ struct DisplayPreview: View {
             context.fill(blue, with: .color(Color(red: 0.42, green: 0.82, blue: 1)))
         }
         // A fixed size: the menu squeezes flexible views when its other rows change.
-        .frame(width: 244, height: 244 * CGFloat(frame.height) / CGFloat(frame.width))
+        .frame(width: 296, height: 296 * CGFloat(frame.height) / CGFloat(frame.width))
         .opacity(dimmed ? 0 : 1)
         .padding(10)
         .background(.black, in: RoundedRectangle(cornerRadius: 10))
@@ -41,14 +41,14 @@ struct MenuPanel: View {
                 Text("Clock").tag(StyleChoice.clock)
                 Text("System").tag(StyleChoice.system)
                 Text("Usage").tag(StyleChoice.usage)
+                Text("Claude").tag(StyleChoice.claude)
                 Text("Rotate").tag(StyleChoice.rotate)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             LookOptions(model: model)
-            Toggle("Show Claude Code when active", isOn: $model.showClaude)
-            ClaudeOptions(model: model)
-            if model.showClaude, !model.hooksInstalled {
+            Toggle("Interrupt when Claude needs you", isOn: $model.showClaude)
+            if !model.hooksInstalled {
                 Button("Connect Claude Code…") { settings() }
             }
             Divider()
@@ -63,7 +63,7 @@ struct MenuPanel: View {
             .labelStyle(.iconOnly)
         }
         .padding(14)
-        .frame(width: 292)
+        .frame(width: 344)
     }
 
     private func settings() {
@@ -78,9 +78,7 @@ private struct LookOptions: View {
 
     var body: some View {
         if model.style == .rotate {
-            HStack(spacing: 12) {
-                Text("Take turns")
-                Spacer()
+            HStack(spacing: 10) {
                 ForEach(Style.allCases, id: \.self) { style in
                     Toggle(isOn: Binding(get: { model.rotation.contains(style) }, set: { model.setRotation(style, $0) })) { label(style) }
                         .disabled(model.rotation == [style])
@@ -97,6 +95,16 @@ private struct LookOptions: View {
             }
         }
         if shows(.system) { system }
+        if shows(.usage) || shows(.claude) || model.showClaude {
+            Picker("Claude look", selection: $model.claudeLook) {
+                Text("Eyes").tag(ClaudeLook.eyes)
+                Text("Big eyes").tag(ClaudeLook.bigEyes)
+                Text("Large words").tag(ClaudeLook.words)
+                Text("Cat").tag(ClaudeLook.cat)
+                Text("Scoreboard").tag(ClaudeLook.score)
+                Text("Icon and time").tag(ClaudeLook.icons)
+            }
+        }
     }
 
     private func shows(_ style: Style) -> Bool {
@@ -108,6 +116,7 @@ private struct LookOptions: View {
         case .clock: Text("Clock")
         case .system: Text("System")
         case .usage: Text("Usage")
+        case .claude: Text("Claude")
         }
     }
 
@@ -131,29 +140,6 @@ private struct LookOptions: View {
                 }
             }
             .toggleStyle(.checkbox)
-        }
-    }
-}
-
-/// How Claude looks, and what its screens go through.
-private struct ClaudeOptions: View {
-    @ObservedObject var model: AppModel
-
-    var body: some View {
-        Picker("Claude look", selection: $model.claudeLook) {
-            Text("Eyes").tag(ClaudeLook.eyes)
-            Text("Large words").tag(ClaudeLook.words)
-            Text("Cat").tag(ClaudeLook.cat)
-            Text("Scoreboard").tag(ClaudeLook.score)
-            Text("Icon and time").tag(ClaudeLook.icons)
-            Text("Classic eyes").tag(ClaudeLook.classic)
-        }
-        if model.showClaude {
-            Picker("Claude shows", selection: $model.content) {
-                Text("Status").tag(ClaudeContent.status)
-                Text("Usage").tag(ClaudeContent.usage)
-                Text("Status and usage in turn").tag(ClaudeContent.turns)
-            }
         }
     }
 }
@@ -209,6 +195,7 @@ struct SettingsView: View {
                     Text("Clock").tag(StyleChoice.clock)
                     Text("System").tag(StyleChoice.system)
                 Text("Usage").tag(StyleChoice.usage)
+                Text("Claude").tag(StyleChoice.claude)
                     Text("Rotate").tag(StyleChoice.rotate)
                 }
                 LookOptions(model: model)
@@ -242,9 +229,10 @@ struct SettingsView: View {
     private var claude: some View {
         Form {
             Section {
-                Toggle("Show Claude Code when active", isOn: $model.showClaude)
-                ClaudeOptions(model: model)
+                Toggle("Interrupt when Claude needs you", isOn: $model.showClaude)
                 Button("Preview all screens") { model.startTour() }
+            } footer: {
+                Text("Shows NEED YOU at once, and a reminder now and again when a usage limit is near.")
             }
             Section {
                 LabeledContent("Usage limits") {
