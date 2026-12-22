@@ -42,6 +42,7 @@ struct MenuPanel: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            if model.style != .clock { SystemOptions(model: model) }
             Toggle("Show Claude Code when active", isOn: $model.showClaude)
             if model.showClaude, !model.hooksInstalled {
                 Button("Connect Claude Code…") { settings() }
@@ -64,6 +65,34 @@ struct MenuPanel: View {
     private func settings() {
         NSApp.activate(ignoringOtherApps: true)
         openSettings()
+    }
+}
+
+/// Which system look to use, and which metrics the single-metric looks go through.
+private struct SystemOptions: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Picker("System look", selection: $model.look) {
+            Text("Numbers").tag(SystemLook.numbers)
+            Text("Rings").tag(SystemLook.rings)
+            Text("Blocks").tag(SystemLook.blocks)
+            Text("Graph").tag(SystemLook.graph)
+            Text("Face").tag(SystemLook.face)
+            Text("Water").tag(SystemLook.water)
+            Text("Three tanks").tag(SystemLook.tanks)
+        }
+        if model.look.takesTurns {
+            HStack(spacing: 12) {
+                Text("Show")
+                Spacer()
+                ForEach(Metric.allCases, id: \.self) { metric in
+                    Toggle(metric.label, isOn: Binding(get: { model.metrics.contains(metric) }, set: { model.setMetric(metric, $0) }))
+                        .disabled(model.metrics == [metric])
+                }
+            }
+            .toggleStyle(.checkbox)
+        }
     }
 }
 
@@ -118,6 +147,7 @@ struct SettingsView: View {
                     Text("System").tag(StyleChoice.system)
                     Text("Rotate").tag(StyleChoice.rotate)
                 }
+                if model.style != .clock { SystemOptions(model: model) }
                 Slider(value: $model.brightness, in: 1...255) { Text("Brightness") }
             }
             .tabItem { Label("Display", systemImage: "display") }

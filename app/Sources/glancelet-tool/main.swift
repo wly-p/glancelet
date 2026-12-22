@@ -29,23 +29,34 @@ func bench(seconds: Double) {
 
 /// Writes every screen into one enlarged PNG, with the panel's yellow and blue zones.
 func render(to path: String) {
-    var system = SystemStats()
-    system.cpu = 0.42; system.memory = 0.63
-    system.history = (0..<32).map { (i: Int) -> Double in
-        let x = Double(i)
-        return 0.35 + 0.3 * sin(x / 3) * cos(x / 7)
+    let sample = { (cpu: Double, gpu: Double?, ram: Double) -> SystemStats in
+        var s = SystemStats()
+        let wave = { (last: Double) in (0..<40).map { (i: Int) -> Double in
+            let x = Double(39 - i)
+            return min(1, max(0, last * (1 - x / 90) + 0.1 * sin(x * 0.6) * min(1, x / 4)))
+        } }
+        s.history = [.cpu: wave(cpu), .ram: wave(ram)]
+        if let gpu { s.history[.gpu] = wave(gpu) }
+        return s
     }
+    let calm = sample(0.27, 0.15, 0.63), hot = sample(0.92, 0.74, 0.86), edge = sample(1, nil, 1)
     let day = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 10, minute: 28, second: 40))!
     let at = { (t: Double) in Date(timeIntervalSinceReferenceDate: t) }
     let frames = [
-        Style.clock.draw(Scene(now: day)), Style.system.draw(Scene(system: system)),
+        Style.clock.draw(Scene(now: day)),
         ClaudeFace.draw(ClaudeScene(state: .waiting, name: "glancelet"), now: at(12.5)),
         ClaudeFace.draw(ClaudeScene(state: .waiting, name: "重構登入流程", count: 2, index: 0), now: at(13.1)),
         ClaudeFace.draw(ClaudeScene(state: .working, name: "api-server", count: 3), now: at(10.8)),
         ClaudeFace.draw(ClaudeScene(state: .done, name: "Fix flaky checkout tests on CI"), now: at(12)),
         ClaudeFace.draw(ClaudeScene(state: .failed, name: "docs"), now: at(12)),
     ]
-    let s = 4, gap = 16, cols = 2, rows = (frames.count + 1) / 2
+    let looks = SystemLook.allCases.flatMap { look in [calm, hot, edge].map { look.draw($0, now: at(1.2)) } }
+    write(frames, columns: 2, to: path)
+    write(looks, columns: 3, to: path.replacingOccurrences(of: ".png", with: "-system.png"))
+}
+
+func write(_ frames: [Frame], columns cols: Int, to path: String) {
+    let s = 4, gap = 16, rows = (frames.count + cols - 1) / cols
     let w = cols * (128 * s + gap) + gap, h = rows * (64 * s + gap) + gap
     let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!

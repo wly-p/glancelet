@@ -3,6 +3,15 @@
 "Clock" = "時鐘";
 "System" = "系統";
 "Rotate" = "輪播";
+"System look" = "系統樣式";
+"Numbers" = "大數字";
+"Rings" = "圓環";
+"Blocks" = "電量格";
+"Graph" = "波形";
+"Face" = "表情";
+"Water" = "水位";
+"Three tanks" = "三個水槽";
+"Show" = "顯示";
 "Show Claude Code when active" = "Claude Code 有動靜時顯示";
 "Connect Claude Code…" = "連接 Claude Code…";
 "Resume" = "繼續";

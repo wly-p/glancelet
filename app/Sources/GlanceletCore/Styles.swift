@@ -4,12 +4,14 @@ import AppKit
 public struct Scene: Sendable {
     public var now: Date
     public var system: SystemStats
-    public var claude: ClaudeScene?
+    public var look: SystemLook
+    public var metrics: [Metric]
 
-    public init(now: Date = Date(), system: SystemStats = SystemStats(), claude: ClaudeScene? = nil) {
+    public init(now: Date = Date(), system: SystemStats = SystemStats(), look: SystemLook = .numbers, metrics: [Metric] = Metric.allCases) {
         self.now = now
         self.system = system
-        self.claude = claude
+        self.look = look
+        self.metrics = metrics
     }
 }
 
@@ -19,7 +21,7 @@ public enum Style: String, CaseIterable, Sendable {
     public func draw(_ scene: Scene) -> Frame {
         switch self {
         case .clock: Self.drawClock(scene)
-        case .system: Self.drawSystem(scene)
+        case .system: scene.look.draw(scene.system, metrics: scene.metrics, now: scene.now)
         }
     }
 
@@ -40,23 +42,6 @@ public enum Style: String, CaseIterable, Sendable {
         c.text(time.string(from: scene.now), x: 64, baseline: 54, font: Fonts.rounded(45, .semibold), align: .center)
         let second = Calendar.current.component(.second, from: scene.now)
         c.fill(4, 61, second * 120 / 59, 2)
-        return c.frame
-    }
-
-    static func drawSystem(_ scene: Scene) -> Frame {
-        var c = Canvas()
-        let percent = { (v: Double) in "\(Int((v * 100).rounded()))%" }
-        c.text("CPU", x: 2, baseline: 12, font: Fonts.label)
-        c.text(percent(scene.system.cpu), x: 126, baseline: 12, font: Fonts.label, align: .right)
-        let bars = scene.system.history.suffix(32)
-        for (i, value) in bars.enumerated() {
-            let h = max(1, Int(value * 34))
-            c.fill((32 - bars.count + i) * 4, 53 - h, 3, h)
-        }
-        c.text("Memory", x: 2, baseline: 63, font: Fonts.small(for: ""))
-        c.roundedRect(CGRect(x: 52, y: 57, width: 74, height: 6), radius: 3)
-        c.roundedRect(CGRect(x: 53, y: 58, width: 72, height: 4), radius: 2, false)
-        c.fill(54, 59, Int(scene.system.memory * 70), 2)
         return c.frame
     }
 }

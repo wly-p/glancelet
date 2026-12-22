@@ -18,6 +18,8 @@ final class AppModel: ObservableObject {
     @Published var paused = false { didSet { updatePower() } }
 
     @Published var style: StyleChoice { didSet { defaults.set(style.rawValue, forKey: "style"); tick() } }
+    @Published var look: SystemLook { didSet { defaults.set(look.rawValue, forKey: "look"); tick() } }
+    @Published private(set) var metrics: [Metric] { didSet { defaults.set(metrics.map(\.rawValue), forKey: "metrics"); tick() } }
     @Published var showClaude: Bool { didSet { defaults.set(showClaude, forKey: "showClaude"); tick() } }
     @Published var brightness: Double { didSet { defaults.set(brightness, forKey: "brightness"); link.setContrast(UInt8(brightness)) } }
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -38,6 +40,9 @@ final class AppModel: ObservableObject {
     init() {
         defaults.register(defaults: ["style": "clock", "showClaude": true, "brightness": 207.0])
         style = StyleChoice(rawValue: defaults.string(forKey: "style") ?? "") ?? .clock
+        look = SystemLook(rawValue: defaults.string(forKey: "look") ?? "") ?? .numbers
+        let saved = defaults.stringArray(forKey: "metrics") ?? []
+        metrics = saved.isEmpty ? Metric.allCases : Metric.allCases.filter { saved.contains($0.rawValue) }
         showClaude = defaults.bool(forKey: "showClaude")
         brightness = min(255, max(1, defaults.double(forKey: "brightness")))
         link = DeviceLink(preferredPort: defaults.string(forKey: "port"))
@@ -86,11 +91,12 @@ final class AppModel: ObservableObject {
         let now = Date()
         if now.timeIntervalSince(lastSample) >= 1 {
             lastSample = now
-            sampler.sample()
+            sampler.sample(at: now)
             sessions.expire(at: now)
         }
         let claude = showClaude ? sessions.scene(at: now) : nil
         let new: Frame
+        var animated = claude != nil
         if let claude {
             new = ClaudeFace.draw(claude, now: now)
         } else {
@@ -99,13 +105,14 @@ final class AppModel: ObservableObject {
             case .system: .system
             case .rotate: Int(now.timeIntervalSinceReferenceDate / 15) % 2 == 0 ? .clock : .system
             }
-            new = chosen.draw(Scene(now: now, system: sampler.stats))
+            animated = chosen == .system && look.isAnimated
+            new = chosen.draw(Scene(now: now, system: sampler.stats, look: look, metrics: metrics))
         }
         if new != frame { frame = new }
         link.show(new)
-        // Claude's screens move; the others change once a second.
+        // Moving screens need more frames; the others change once a second.
         timer?.invalidate()
-        let next = Timer(timeInterval: claude == nil ? 0.5 : 0.08, repeats: false) { [weak self] _ in
+        let next = Timer(timeInterval: animated && !dark ? 0.08 : 0.5, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         RunLoop.main.add(next, forMode: .common)
@@ -134,6 +141,12 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: Actions
+
+    /// At least one metric always stays chosen.
+    func setMetric(_ metric: Metric, _ on: Bool) {
+        let new = Metric.allCases.filter { $0 == metric ? on : metrics.contains($0) }
+        if !new.isEmpty { metrics = new }
+    }
 
     var connected: Bool { if case .connected = status { true } else { false } }
     func setConnected(_ on: Bool) { link.setEnabled(on) }
