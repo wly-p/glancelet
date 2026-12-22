@@ -8,8 +8,14 @@ enum StyleChoice: String, CaseIterable, Identifiable {
 }
 
 @MainActor
+final class Screen: ObservableObject {
+    @Published fileprivate(set) var frame = Frame()
+}
+
+@MainActor
 final class AppModel: ObservableObject {
-    @Published private(set) var frame = Frame()
+    /// Separate, so that a new frame redraws only the preview and not the menu bar icon.
+    let screen = Screen()
     @Published private(set) var status = LinkStatus.searching
     @Published private(set) var hooksInstalled = false
     @Published private(set) var heardFromClaude = false
@@ -108,7 +114,7 @@ final class AppModel: ObservableObject {
             animated = chosen == .system && look.isAnimated
             new = chosen.draw(Scene(now: now, system: sampler.stats, look: look, metrics: metrics))
         }
-        if new != frame { frame = new }
+        if new != screen.frame { screen.frame = new }
         link.show(new)
         // Moving screens need more frames; the others change once a second.
         timer?.invalidate()

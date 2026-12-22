@@ -3,11 +3,12 @@ import SwiftUI
 
 /// The display as it looks on the desk, with its yellow and blue zones.
 struct DisplayPreview: View {
-    let frame: GlanceletCore.Frame
+    @ObservedObject var screen: Screen
     var dimmed = false
 
     var body: some View {
-        Canvas { context, size in
+        let frame = screen.frame
+        return Canvas { context, size in
             let s = size.width / CGFloat(frame.width)
             var yellow = Path(), blue = Path()
             for y in 0..<frame.height {
@@ -33,7 +34,7 @@ struct MenuPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            DisplayPreview(frame: model.frame, dimmed: model.paused)
+            DisplayPreview(screen: model.screen, dimmed: model.paused)
             StatusRow(model: model)
             Picker("Style", selection: $model.style) {
                 Text("Clock").tag(StyleChoice.clock)
