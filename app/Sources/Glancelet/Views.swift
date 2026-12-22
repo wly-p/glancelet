@@ -20,7 +20,8 @@ struct DisplayPreview: View {
             context.fill(yellow, with: .color(Color(red: 1, green: 0.84, blue: 0.25)))
             context.fill(blue, with: .color(Color(red: 0.42, green: 0.82, blue: 1)))
         }
-        .aspectRatio(CGFloat(frame.width) / CGFloat(frame.height), contentMode: .fit)
+        // A fixed size: the menu squeezes flexible views when its other rows change.
+        .frame(width: 244, height: 244 * CGFloat(frame.height) / CGFloat(frame.width))
         .opacity(dimmed ? 0 : 1)
         .padding(10)
         .background(.black, in: RoundedRectangle(cornerRadius: 10))
