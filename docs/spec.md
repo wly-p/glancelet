@@ -44,7 +44,7 @@ absent -> found -> booting (~2 s) -> connected
 | Pause | Dark, still connected |
 | Disconnect | Serial port released for other tools |
 | Mac sleeps or locks | Dark, restored on wake |
-| Quit | Dark |
+| Quit | Idle eye animation; if the display was dark, turn it on first |
 | App crash | Idle eye animation after a few seconds |
 
 ## Claude Code
