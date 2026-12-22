@@ -90,6 +90,6 @@ uv run prototype/dashboard.py --preview out.png   # 只產生預覽圖，不需�
 
 ## 授權
 
-[MIT](LICENSE)。中文使用[俐方體 11 號](https://github.com/ACh-K/Cubic-11)，採 [SIL OFL 1.1](app/Resources/Fonts/Cubic_11-OFL.txt) 授權；`prototype/fonts/` 內的字型依各自的授權。
+[MIT](LICENSE)。中文使用[俐方體 11 號](https://github.com/ACh-K/Cubic-11)，採 [SIL OFL 1.1](app/Resources/Fonts/Cubic_11-OFL.txt) 授權；內附韌體包含 [U8g2 與 Arduino 核心程式](app/Resources/Firmware/NOTICE.txt)；`prototype/fonts/` 內的字型依各自的授權。
 
 Glancelet 是獨立專案，與 Anthropic 無關。
