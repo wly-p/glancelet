@@ -142,9 +142,9 @@ public enum ClaudeFace {
         let font = Fonts.small(for: name), w = Canvas.textWidth(name, font)
         guard w > 124 else { c.text(name, x: 64, baseline: 61, font: font, align: .center); return }
         // Long names pause, scroll to the end, pause, and start over.
-        let travel = Double(w) - 124, cycle = travel / 25 + 3
+        let travel = Double(w) - 124, speed = 18.0, cycle = travel / speed + 4
         let p = t.truncatingRemainder(dividingBy: cycle)
-        let offset = min(max(0, p - 1.5) * 25, travel)
-        c.text(name, x: 2 - offset, baseline: 61, font: font)
+        let offset = min(max(0, p - 2) * speed, travel)
+        c.text(name, x: 2 - offset.rounded(), baseline: 61, font: font)
     }
 }

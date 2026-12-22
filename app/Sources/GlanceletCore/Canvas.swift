@@ -51,6 +51,8 @@ public struct Canvas {
         let line = Self.line(text, font), w = Self.textWidth(text, font)
         let left = (align == .left ? x : align == .center ? x - w / 2 : x - w).rounded()
         draw(on) { ctx in
+            // Smoothing thickens strokes, which would spoil a pixel font.
+            if font == Fonts.pixel { ctx.setShouldAntialias(false); ctx.setShouldSmoothFonts(false) }
             ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
             ctx.textPosition = CGPoint(x: left, y: y)
             CTLineDraw(line, ctx)
@@ -68,10 +70,22 @@ public enum Fonts {
         return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? base
     }
     public static let label = rounded(13, .bold)
-    /// Dense scripts fill in at heavier weights, so they get a lighter, larger font.
+    /// Dense scripts need a font drawn for the pixel grid; outlines blur into blobs at this size.
     public static func small(for text: String) -> NSFont {
-        text.unicodeScalars.contains { $0.value >= 0x2E80 }
-            ? NSFont(name: "PingFangTC-Regular", size: 12) ?? .systemFont(ofSize: 12)
-            : .systemFont(ofSize: 11, weight: .semibold)
+        guard text.unicodeScalars.contains(where: { $0.value >= 0x2E80 }) else { return .systemFont(ofSize: 11, weight: .semibold) }
+        return pixel ?? NSFont(name: "PingFangTC-Regular", size: 12) ?? .systemFont(ofSize: 12)
     }
+
+    /// Cubic 11, whose dots land exactly on pixels at 12 points.
+    static let pixel: NSFont? = {
+        // The app bundle, or the package folder when running the tool or the tests.
+        let folders = [Bundle.main.resourceURL, URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appending(path: "Resources")]
+        for folder in folders.compactMap({ $0 }) {
+            let url = folder.appending(path: "Fonts/Cubic_11.ttf")
+            if let found = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor], let first = found.first {
+                return CTFontCreateWithFontDescriptor(first, 12, nil) as NSFont
+            }
+        }
+        return nil
+    }()
 }

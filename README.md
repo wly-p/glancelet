@@ -66,6 +66,8 @@ uv run prototype/dashboard.py --preview out.png   # no hardware needed
 
 ## License
 
-[MIT](LICENSE). Third-party fonts in `prototype/fonts/` keep their own licenses.
+[MIT](LICENSE). Chinese text uses [Cubic 11](https://github.com/ACh-K/Cubic-11),
+under the [SIL Open Font License 1.1](app/Resources/Fonts/Cubic_11-OFL.txt). Fonts in
+`prototype/fonts/` keep their own licenses.
 
 Glancelet is an independent project and is not affiliated with Anthropic.
