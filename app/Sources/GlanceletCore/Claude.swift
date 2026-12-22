@@ -107,14 +107,16 @@ public struct ClaudeSessions: Sendable {
     /// Whether Claude Code stopped at a usage limit and has not worked since.
     public func hitLimit(at now: Date = Date()) -> Bool { limited.map { now.timeIntervalSince($0) < 5 * 3600 } ?? false }
 
-    public func scene(at now: Date = Date()) -> ClaudeScene? {
-        let states = sessions.values.compactMap { s in s.shown.map { ($0, s) } }
+    /// The most urgent situation, or the most urgent among `wanted` that began less than `age` seconds ago.
+    public func scene(at now: Date = Date(), _ wanted: Set<ClaudeScene.State>? = nil, newerThan age: TimeInterval = .infinity) -> ClaudeScene? {
+        let all = sessions.values.compactMap { s in s.shown.map { ($0, s) } }
+        let states = all.filter { wanted?.contains($0.0) ?? true && now.timeIntervalSince($0.1.changed) < age }
         guard let top = states.map(\.0).min(by: { $0.rawValue < $1.rawValue }) else { return nil }
         let group = states.filter { $0.0 == top }.map(\.1).sorted { ($0.changed, $0.name) > ($1.changed, $1.name) }
         // Several sessions take turns, four seconds each.
         let index = Int(now.timeIntervalSinceReferenceDate / 4) % group.count
         return ClaudeScene(state: top, name: group[index].name, count: group.count, index: index, since: group[index].changed,
-                           tally: Dictionary(states.map { ($0.0, 1) }, uniquingKeysWith: +))
+                           tally: Dictionary(all.map { ($0.0, 1) }, uniquingKeysWith: +))
     }
 
     private static func key(_ event: [String: Any], _ agent: String) -> String {

@@ -40,14 +40,13 @@ struct MenuPanel: View {
             Picker("Style", selection: $model.style) {
                 Text("Clock").tag(StyleChoice.clock)
                 Text("System").tag(StyleChoice.system)
-                Text("Usage").tag(StyleChoice.usage)
                 Text("Claude").tag(StyleChoice.claude)
                 Text("Rotate").tag(StyleChoice.rotate)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             LookOptions(model: model)
-            Toggle("Interrupt when Claude needs you", isOn: $model.showClaude)
+            Toggle("Show Claude automatically", isOn: $model.showClaude)
             if !model.hooksInstalled {
                 Button("Connect Claude Code…") { settings() }
             }
@@ -95,16 +94,7 @@ private struct LookOptions: View {
             }
         }
         if shows(.system) { system }
-        if shows(.usage) || shows(.claude) || model.showClaude {
-            Picker("Claude look", selection: $model.claudeLook) {
-                Text("Eyes").tag(ClaudeLook.eyes)
-                Text("Big eyes").tag(ClaudeLook.bigEyes)
-                Text("Large words").tag(ClaudeLook.words)
-                Text("Cat").tag(ClaudeLook.cat)
-                Text("Scoreboard").tag(ClaudeLook.score)
-                Text("Icon and time").tag(ClaudeLook.icons)
-            }
-        }
+        if shows(.claude) { ClaudeParts(model: model) }
     }
 
     private func shows(_ style: Style) -> Bool {
@@ -115,7 +105,6 @@ private struct LookOptions: View {
         switch style {
         case .clock: Text("Clock")
         case .system: Text("System")
-        case .usage: Text("Usage")
         case .claude: Text("Claude")
         }
     }
@@ -140,6 +129,36 @@ private struct LookOptions: View {
                 }
             }
             .toggleStyle(.checkbox)
+        }
+    }
+}
+
+/// Whether status and usage show, each with a look of its own.
+private struct ClaudeParts: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        row(.status, Text("Status"), $model.looks.status)
+        row(.usage, Text("Usage"), $model.looks.usage)
+    }
+
+    private func row(_ part: ClaudePart, _ title: Text, _ look: Binding<ClaudeLook>) -> some View {
+        HStack {
+            Toggle(isOn: Binding(get: { model.parts.contains(part) }, set: { model.setPart(part, $0) })) { title }
+                .toggleStyle(.checkbox)
+                .disabled(model.parts == [part])
+            Spacer()
+            Picker(selection: look) {
+                Text("Eyes").tag(ClaudeLook.eyes)
+                Text("Big eyes").tag(ClaudeLook.bigEyes)
+                Text("Large words").tag(ClaudeLook.words)
+                Text("Cat").tag(ClaudeLook.cat)
+                Text("Scoreboard").tag(ClaudeLook.score)
+                // The same look, named after what it draws.
+                (part == .status ? Text("Icon and time") : Text("Rings")).tag(ClaudeLook.icons)
+            } label: { title }
+            .labelsHidden()
+            .fixedSize()
         }
     }
 }
@@ -194,7 +213,6 @@ struct SettingsView: View {
                 Picker("Style", selection: $model.style) {
                     Text("Clock").tag(StyleChoice.clock)
                     Text("System").tag(StyleChoice.system)
-                Text("Usage").tag(StyleChoice.usage)
                 Text("Claude").tag(StyleChoice.claude)
                     Text("Rotate").tag(StyleChoice.rotate)
                 }
@@ -226,13 +244,33 @@ struct SettingsView: View {
         .frame(width: 460, height: 440)
     }
 
+    private func alert(_ alert: ClaudeAlert, _ title: Text, _ duration: Text) -> some View {
+        HStack {
+            Toggle(isOn: Binding(get: { model.alerts.contains(alert) }, set: { model.setAlert(alert, $0) })) { title }
+                .toggleStyle(.checkbox)
+            Spacer()
+            duration.foregroundStyle(.secondary)
+        }
+    }
+
     private var claude: some View {
         Form {
             Section {
-                Toggle("Interrupt when Claude needs you", isOn: $model.showClaude)
+                ClaudeParts(model: model)
                 Button("Preview all screens") { model.startTour() }
+            }
+            Section {
+                Toggle("Show Claude automatically", isOn: $model.showClaude)
+                Group {
+                    alert(.waiting, Text("Waiting for you"), Text("Until you answer"))
+                    alert(.done, Text("Done"), Text("15 seconds"))
+                    alert(.failed, Text("Stopped"), Text("15 seconds"))
+                    alert(.working, Text("Working"), Text("The whole time"))
+                    alert(.limit, Text("Usage nearly spent"), Text("Now and again"))
+                }
+                .disabled(!model.showClaude)
             } footer: {
-                Text("Shows NEED YOU at once, and a reminder now and again when a usage limit is near.")
+                Text("These take over from whatever is on the display.")
             }
             Section {
                 LabeledContent("Usage limits") {

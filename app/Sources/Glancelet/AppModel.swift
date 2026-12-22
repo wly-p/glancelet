@@ -3,7 +3,7 @@ import GlanceletCore
 import ServiceManagement
 
 enum StyleChoice: String, CaseIterable, Identifiable {
-    case clock, system, usage, claude, rotate
+    case clock, system, claude, rotate
     var id: Self { self }
 }
 
@@ -30,7 +30,15 @@ final class AppModel: ObservableObject {
     @Published var look: SystemLook { didSet { defaults.set(look.rawValue, forKey: "look"); tick() } }
     @Published private(set) var metrics: [Metric] { didSet { defaults.set(metrics.map(\.rawValue), forKey: "metrics"); tick() } }
     @Published private(set) var rotation: [Style] { didSet { defaults.set(rotation.map(\.rawValue), forKey: "rotation"); tick() } }
-    @Published var claudeLook: ClaudeLook { didSet { defaults.set(claudeLook.rawValue, forKey: "claudeLook"); tick() } }
+    @Published private(set) var parts: Set<ClaudePart> { didSet { defaults.set(parts.map(\.rawValue), forKey: "claudeParts"); tick() } }
+    @Published private(set) var alerts: Set<ClaudeAlert> { didSet { defaults.set(alerts.map(\.rawValue), forKey: "claudeAlerts"); tick() } }
+    @Published var looks: ClaudeLooks {
+        didSet {
+            defaults.set(looks.status.rawValue, forKey: "statusLook")
+            defaults.set(looks.usage.rawValue, forKey: "usageLook")
+            tick()
+        }
+    }
     @Published var showClaude: Bool { didSet { defaults.set(showClaude, forKey: "showClaude"); tick() } }
     @Published var brightness: Double { didSet { defaults.set(brightness, forKey: "brightness"); link.setContrast(UInt8(brightness)) } }
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -52,14 +60,22 @@ final class AppModel: ObservableObject {
 
     init() {
         defaults.register(defaults: ["style": "clock", "showClaude": true, "brightness": 207.0])
-        style = StyleChoice(rawValue: defaults.string(forKey: "style") ?? "") ?? .clock
+        // Usage used to be a style of its own, and one look served both parts.
+        let oldStyle = defaults.string(forKey: "style") ?? "", wasUsage = oldStyle == "usage"
+        style = wasUsage ? .claude : StyleChoice(rawValue: oldStyle) ?? .clock
+        let shown = defaults.stringArray(forKey: "claudeParts")?.compactMap(ClaudePart.init) ?? []
+        parts = !shown.isEmpty ? Set(shown) : wasUsage ? [.usage] : Set(ClaudePart.allCases)
+        alerts = defaults.stringArray(forKey: "claudeAlerts").map { Set($0.compactMap(ClaudeAlert.init)) } ?? ClaudeAlert.usual
         clock = ClockLook(rawValue: defaults.string(forKey: "clock") ?? "") ?? .numbers
         look = SystemLook(rawValue: defaults.string(forKey: "look") ?? "") ?? .numbers
         let saved = defaults.stringArray(forKey: "metrics") ?? []
         metrics = saved.isEmpty ? Metric.allCases : Metric.allCases.filter { saved.contains($0.rawValue) }
         let turns = defaults.stringArray(forKey: "rotation") ?? []
-        rotation = turns.isEmpty ? Style.allCases : Style.allCases.filter { turns.contains($0.rawValue) }
-        claudeLook = ClaudeLook(rawValue: defaults.string(forKey: "claudeLook") ?? "") ?? .eyes
+        let chosen = Style.allCases.filter { turns.contains($0.rawValue) || $0 == .claude && turns.contains("usage") }
+        rotation = chosen.isEmpty ? Style.allCases : chosen
+        let oldLook = defaults.string(forKey: "claudeLook")
+        looks = ClaudeLooks(status: ClaudeLook(rawValue: defaults.string(forKey: "statusLook") ?? oldLook ?? "") ?? .eyes,
+                            usage: ClaudeLook(rawValue: defaults.string(forKey: "usageLook") ?? oldLook ?? "") ?? .eyes)
         showClaude = defaults.bool(forKey: "showClaude")
         brightness = min(255, max(1, defaults.double(forKey: "brightness")))
         link = DeviceLink(preferredPort: defaults.string(forKey: "port"))
@@ -122,20 +138,19 @@ final class AppModel: ObservableObject {
         let new: Frame
         let interval: TimeInterval
         if let (screen, sample) = tour(at: now) {
-            new = claudeLook.draw(screen, usage: sample, now: now)
+            new = looks.draw(screen, usage: sample, now: now)
             interval = ClaudeLook.interval(screen)
-        } else if showClaude, let screen = ClaudeScreen.interruption(session, limit: known.limit(at: now, hit: sessions.hitLimit(at: now)), at: now) {
-            new = claudeLook.draw(screen, usage: known, now: now)
+        } else if showClaude, let screen = ClaudeScreen.interruption(sessions, limit: known.limit(at: now, hit: sessions.hitLimit(at: now)), alerts: alerts, at: now) {
+            new = looks.draw(screen, usage: known, now: now)
             interval = ClaudeLook.interval(screen)
         } else {
             let chosen: Style = switch style {
             case .clock: .clock
             case .system: .system
-            case .usage: .usage
             case .claude: .claude
-            case .rotate: turn(at: now, claude: session != nil)
+            case .rotate: turn(at: now, claude: ClaudeScreen.hasNews(parts, scene: session, hasUsage: hasUsage))
             }
-            let scene = Scene(now: now, system: sampler.stats, clock: clock, look: look, metrics: metrics, claude: claudeLook, usage: known, session: session)
+            let scene = Scene(now: now, system: sampler.stats, clock: clock, look: look, metrics: metrics, claude: looks, parts: parts, usage: known, session: session)
             interval = chosen.interval(scene)
             new = chosen.draw(scene)
         }
@@ -149,9 +164,9 @@ final class AppModel: ObservableObject {
         timer = next
     }
 
-    /// Styles take turns, 15 seconds each. Usage and Claude sit out while they have nothing to show.
+    /// Styles take turns, 15 seconds each. Claude sits out while it has nothing to show.
     private func turn(at now: Date, claude: Bool) -> Style {
-        let ready = rotation.filter { $0 == .usage ? hasUsage : $0 == .claude ? claude : true }
+        let ready = rotation.filter { $0 != .claude || claude }
         return ready.isEmpty ? rotation[0] : ready[Int(now.timeIntervalSinceReferenceDate / 15) % ready.count]
     }
 
@@ -195,6 +210,13 @@ final class AppModel: ObservableObject {
         let new = Style.allCases.filter { $0 == style ? on : rotation.contains($0) }
         if !new.isEmpty { rotation = new }
     }
+
+    func setPart(_ part: ClaudePart, _ on: Bool) {
+        let new = on ? parts.union([part]) : parts.subtracting([part])
+        if !new.isEmpty { parts = new }
+    }
+
+    func setAlert(_ alert: ClaudeAlert, _ on: Bool) { alerts = on ? alerts.union([alert]) : alerts.subtracting([alert]) }
 
     /// Goes through every Claude screen with sample data.
     func startTour() { tourStart = Date(); tick() }

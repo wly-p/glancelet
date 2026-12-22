@@ -74,17 +74,68 @@ public struct ClaudeLimit: Equatable, Sendable {
     public var window: ClaudeUsage.Window?
 }
 
+/// The two things Claude can show.
+public enum ClaudePart: String, CaseIterable, Sendable { case status, usage }
+
+/// What may take over the display while another style is on.
+public enum ClaudeAlert: String, CaseIterable, Sendable {
+    case waiting, done, failed, working, limit
+
+    /// Working is left out: it goes on for so long that little else would be seen.
+    public static let usual: Set<ClaudeAlert> = [.waiting, .done, .failed, .limit]
+}
+
+/// Status and usage each have their own look.
+public struct ClaudeLooks: Equatable, Sendable {
+    public var status: ClaudeLook
+    public var usage: ClaudeLook
+
+    public init(status: ClaudeLook = .eyes, usage: ClaudeLook = .eyes) {
+        self.status = status
+        self.usage = usage
+    }
+
+    public func draw(_ screen: ClaudeScreen, usage numbers: ClaudeUsage, now: Date) -> Frame {
+        let look = switch screen {
+        case .status, .idle: status
+        case .usage, .limit: usage
+        }
+        return look.draw(screen, usage: numbers, now: now)
+    }
+}
+
 public enum ClaudeScreen: Equatable, Sendable {
     case status(ClaudeScene)
     case idle
     case usage
     case limit(ClaudeLimit)
 
-    /// What is worth interrupting any other style for: Claude waiting, then a limit now and again.
-    public static func interruption(_ scene: ClaudeScene?, limit: ClaudeLimit?, at now: Date) -> ClaudeScreen? {
-        if let scene, scene.state == .waiting { return .status(scene) }
-        guard let limit else { return nil }
-        let slot = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: limit.isOut ? 30 : 60)
-        return slot < 15 ? .limit(limit) : nil
+    /// What the Claude style shows: ten seconds of status, then five of usage.
+    public static func turn(_ parts: Set<ClaudePart>, scene: ClaudeScene?, hasUsage: Bool, at now: Date) -> ClaudeScreen {
+        guard parts.contains(.status) else { return .usage }
+        let status = scene.map { ClaudeScreen.status($0) } ?? .idle
+        guard parts.contains(.usage), hasUsage, scene?.state != .waiting else { return status }
+        let late = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 15) >= 10
+        return scene == nil || late ? .usage : status
+    }
+
+    /// Whether the Claude style has anything to say, so that it can sit out a rotation.
+    public static func hasNews(_ parts: Set<ClaudePart>, scene: ClaudeScene?, hasUsage: Bool) -> Bool {
+        parts.contains(.status) && scene != nil || parts.contains(.usage) && hasUsage
+    }
+
+    /// What takes over from the chosen style right now, most urgent first.
+    public static func interruption(_ sessions: ClaudeSessions, limit: ClaudeLimit?, alerts: Set<ClaudeAlert>, at now: Date) -> ClaudeScreen? {
+        if alerts.contains(.waiting), let scene = sessions.scene(at: now, [.waiting]) { return .status(scene) }
+        var finished: Set<ClaudeScene.State> = []
+        if alerts.contains(.done) { finished.insert(.done) }
+        if alerts.contains(.failed) { finished.insert(.failed) }
+        if let scene = sessions.scene(at: now, finished, newerThan: 15) { return .status(scene) }
+        if alerts.contains(.limit), let limit {
+            let slot = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: limit.isOut ? 30 : 60)
+            if slot < 15 { return .limit(limit) }
+        }
+        if alerts.contains(.working), let scene = sessions.scene(at: now, [.working]) { return .status(scene) }
+        return nil
     }
 }

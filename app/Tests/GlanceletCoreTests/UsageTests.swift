@@ -44,23 +44,60 @@ private func report(_ session: String, _ used: Double, resets: Date = start + 36
         #expect(u.limit(at: start + 100_000) == nil)
     }
 
-    @Test func onlyUrgentThingsInterrupt() {
-        let waiting = ClaudeScene(state: .waiting, name: "a"), working = ClaudeScene(state: .working, name: "a")
-        for (limit, seconds) in [(ClaudeLimit(isOut: true), 30), (ClaudeLimit(isOut: false), 15)] {
-            let minute = (0..<60).map { start + Double($0) }
-            #expect(minute.allSatisfy { ClaudeScreen.interruption(waiting, limit: limit, at: $0) == .status(waiting) })
-            #expect(minute.allSatisfy { ClaudeScreen.interruption(working, limit: nil, at: $0) == nil })
-            #expect(minute.filter { ClaudeScreen.interruption(working, limit: limit, at: $0) == .limit(limit) }.count == seconds)
+    private func sessions(_ events: [(String, String)]) -> ClaudeSessions {
+        var c = ClaudeSessions()
+        for (id, kind) in events { c.apply(["session_id": id, "hook_event_name": kind, "cwd": "/x/\(id)", "tool_name": "Bash"], at: start) }
+        return c
+    }
+
+    private func shown(_ c: ClaudeSessions, _ alerts: Set<ClaudeAlert>, limit: ClaudeLimit? = nil, after s: Double) -> String {
+        switch ClaudeScreen.interruption(c, limit: limit, alerts: alerts, at: start + s) {
+        case .status(let scene): "\(scene.state) \(scene.name)"
+        case .limit: "limit"
+        case .idle, .usage: "?"
+        case nil: "-"
         }
     }
 
-    @Test func claudeStyleShowsTheSessionOrIdle() {
-        for look in ClaudeLook.allCases {
-            let session = ClaudeScene(state: .working, name: "a", since: start)
-            let idle = Style.claude.draw(Scene(now: start, claude: look))
-            #expect(idle == look.draw(.idle, usage: ClaudeUsage(), now: start) && idle != Frame())
-            #expect(Style.claude.draw(Scene(now: start, claude: look, session: session)) == look.draw(.status(session), usage: ClaudeUsage(), now: start))
+    @Test func alertsInterruptOneByOne() {
+        let all = Set(ClaudeAlert.allCases), limit = ClaudeLimit(isOut: false)
+        let busy = sessions([("a", "UserPromptSubmit"), ("b", "Stop")])
+        // A session that finishes is seen even while another one works.
+        #expect(shown(busy, ClaudeAlert.usual, after: 14) == "done b")
+        #expect(shown(busy, ClaudeAlert.usual, after: 16) == "-")
+        #expect(shown(busy, all, after: 16) == "working a")
+        #expect(shown(busy, [.failed], after: 1) == "-")
+        #expect(shown(sessions([("c", "StopFailure")]), [.failed], after: 1) == "failed c")
+        let waiting = sessions([("a", "PermissionRequest"), ("b", "Stop")])
+        for s in 0..<60 { #expect(shown(waiting, all, limit: limit, after: Double(s)) == "waiting a") }
+        #expect(shown(waiting, [.limit], after: 1) == "-")
+        #expect((0..<60).filter { shown(busy, [.limit], limit: limit, after: Double($0)) == "limit" }.count == 15)
+        #expect((0..<60).filter { shown(busy, [.limit], limit: ClaudeLimit(isOut: true), after: Double($0)) == "limit" }.count == 30)
+        #expect(shown(busy, [], limit: limit, after: 0) == "-")
+    }
+
+    @Test func claudeStyleGoesThroughItsParts() {
+        let both = Set(ClaudePart.allCases), working = ClaudeScene(state: .working, name: "a"), waiting = ClaudeScene(state: .waiting, name: "a")
+        func seconds(_ parts: Set<ClaudePart>, _ scene: ClaudeScene?, _ hasUsage: Bool) -> Int {
+            (0..<15).filter { ClaudeScreen.turn(parts, scene: scene, hasUsage: hasUsage, at: start + Double($0)) == .usage }.count
         }
+        #expect(seconds(both, working, true) == 5)
+        #expect(seconds(both, waiting, true) == 0)
+        #expect(seconds(both, nil, true) == 15)
+        #expect(seconds(both, working, false) == 0)
+        #expect(seconds([.status], working, true) == 0)
+        #expect(seconds([.usage], waiting, false) == 15)
+        #expect(ClaudeScreen.turn(both, scene: nil, hasUsage: false, at: start) == .idle)
+        #expect(!ClaudeScreen.hasNews([.status], scene: nil, hasUsage: true) && ClaudeScreen.hasNews(both, scene: nil, hasUsage: true))
+    }
+
+    @Test func statusAndUsageHaveTheirOwnLooks() {
+        let looks = ClaudeLooks(status: .cat, usage: .icons)
+        for i in 0..<ClaudeTour.count {
+            let (screen, usage) = ClaudeTour.step(i, now: start)
+            #expect(looks.draw(screen, usage: usage, now: start) == (i < 4 ? ClaudeLook.cat : .icons).draw(screen, usage: usage, now: start))
+        }
+        #expect(looks.draw(.idle, usage: ClaudeUsage(), now: start) == ClaudeLook.cat.draw(.idle, usage: ClaudeUsage(), now: start))
     }
 
     @Test func everyLookDrawsEveryScreen() {

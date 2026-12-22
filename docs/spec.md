@@ -57,10 +57,13 @@ absent -> found -> booting (~2 s) -> connected
 - Usage limits come from Claude Code's status line, which needs a separate step. An existing status
   line is never replaced. The app never reads credentials.
 - Old usage numbers show when they arrived, and disappear when their window resets.
-- Clock, system, usage and Claude are equal styles: one stays on, or the chosen ones take turns, 15
-  seconds each. Usage and Claude sit out while they have nothing to show.
-- Whatever is on, NEED YOU interrupts at once. From 90% of a limit a warning appears for 15 seconds
-  each minute; at the limit, for 15 of every 30 seconds. One switch turns these interruptions off.
+- Clock, system and Claude are equal styles: one stays on, or the chosen ones take turns, 15 seconds
+  each. Claude sits out while it has nothing to show.
+- Claude shows status, usage or both, each with its own look. Both means 10 seconds of status, then 5
+  of usage; without a session only usage shows, and nothing hides a session that is waiting.
+- Claude may also take over from other styles. Each reason can be turned off, and one switch turns off
+  all: waiting (until answered), done and stopped (15 seconds), working (the whole time, off at
+  first), and usage from 90% (15 seconds each minute, or of every 30 seconds once spent).
 - Installing the hooks shows the change first and backs up the settings. Removing
   the integration deletes only what Glancelet added.
 
