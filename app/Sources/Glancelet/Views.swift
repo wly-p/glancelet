@@ -159,7 +159,11 @@ private struct LookRow<Look: Hashable, Label: View>: View {
         let picker = Picker("Look", selection: $selection) {
             ForEach(options, id: \.self) { Text(LocalizedStringKey(name($0))).tag($0) }
         }
+        #if compiler(>=6.2)  // Xcode 26, the first to know buttonSizing
         if #available(macOS 26, *) { picker.buttonSizing(.flexible) } else { picker }
+        #else
+        picker
+        #endif
     }
 }
 

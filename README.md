@@ -52,7 +52,7 @@ The app is signed and notarized by Apple.
 
 ## Build the app
 
-Requires macOS 14 or later and Xcode.
+Requires macOS 14 or later and Xcode 16.4 or later.
 
 ```bash
 app/scripts/build-app.sh

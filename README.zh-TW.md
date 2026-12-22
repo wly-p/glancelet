@@ -48,7 +48,7 @@ App 已簽署，並通過 Apple 公證。
 
 ## 編譯 App
 
-需要 macOS 14 以上和 Xcode。
+需要 macOS 14 以上和 Xcode 16.4 以上。
 
 ```bash
 app/scripts/build-app.sh
