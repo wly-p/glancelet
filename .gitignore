@@ -1,0 +1,8 @@
+.DS_Store
+.pio/
+.build/
+DerivedData/
+xcuserdata/
+__pycache__/
+.venv/
+prototype/drafts/
