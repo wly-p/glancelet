@@ -16,11 +16,6 @@ struct GlanceletApp: App {
     }
 }
 
-private struct MenuIcon: View {
-    @ObservedObject var model: AppModel
-    var body: some View { Image(systemName: model.icon).accessibilityLabel("Glancelet") }
-}
-
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()

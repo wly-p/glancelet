@@ -188,10 +188,10 @@ private struct StatusRow: View {
     }
 
     private var color: Color {
-        switch model.icon {
-        case "eyes": .green
-        case "exclamationmark.triangle": .orange
-        default: .gray
+        switch model.mood {
+        case .ready: .green
+        case .problem: .orange
+        case .paused, .offline: .gray
         }
     }
 }

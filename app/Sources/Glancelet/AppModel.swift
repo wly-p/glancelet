@@ -250,12 +250,12 @@ final class AppModel: ObservableObject {
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
-    var icon: String {
-        if paused { return "moon.zzz" }
+    var mood: DeviceMood {
+        if paused { return .paused }
         return switch status {
-        case .connected(let info): info.displayFound ? "eyes" : "exclamationmark.triangle"
-        case .failed, .choosePort: "exclamationmark.triangle"
-        case .off, .searching, .starting: "eye.slash"
+        case .connected(let info): info.displayFound ? .ready : .problem
+        case .failed, .choosePort: .problem
+        case .off, .searching, .starting: .offline
         }
     }
 
