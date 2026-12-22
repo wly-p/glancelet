@@ -27,6 +27,12 @@ func bench(seconds: Double) {
     link.stop()
 }
 
+/// Screen `i` of the sample tour, at a given moment.
+func claude(_ look: ClaudeLook, _ i: Int, _ now: Date) -> Frame {
+    let (screen, usage) = ClaudeTour.step(i, now: now)
+    return look.draw(screen, usage: usage, now: now)
+}
+
 /// Writes every screen into one enlarged PNG, with the panel's yellow and blue zones.
 func render(to path: String) {
     let sample = { (cpu: Double, gpu: Double?, ram: Double) -> SystemStats in
@@ -44,17 +50,18 @@ func render(to path: String) {
     let at = { (t: Double) in Date(timeIntervalSinceReferenceDate: t) }
     let frames = [
         Style.clock.draw(Scene(now: day)),
-        ClaudeFace.draw(ClaudeScene(state: .waiting, name: "glancelet"), now: at(12.5)),
-        ClaudeFace.draw(ClaudeScene(state: .waiting, name: "重構登入流程", count: 2, index: 0), now: at(13.1)),
-        ClaudeFace.draw(ClaudeScene(state: .working, name: "api-server", count: 3), now: at(10.8)),
-        ClaudeFace.draw(ClaudeScene(state: .done, name: "Fix flaky checkout tests on CI"), now: at(12)),
-        ClaudeFace.draw(ClaudeScene(state: .failed, name: "docs"), now: at(12)),
+        Style.system.draw(Scene(now: at(1.2), system: calm)),
+        claude(.eyes, 0, at(12.5)), claude(.eyes, 4, at(12.5)), claude(.eyes, 1, at(10.8)), claude(.eyes, 6, at(12.5)),
     ]
+    let full = ClaudeLook.allCases.flatMap { look in (0..<7).map { claude(look, $0, at(12.5)) } }
+    let brief = ClaudeLook.allCases.flatMap { look in [0, 1, 4].map { claude(look, $0, at(12.5)) } }
     let looks = SystemLook.allCases.flatMap { look in [calm, hot, edge].map { look.draw($0, now: at(1.2)) } }
     let clocks = ClockLook.allCases.flatMap { look in [day, day.addingTimeInterval(12 * 3600 + 8 * 60 - 20)].map { look.draw($0) } }
     let turn = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 11))!
     let flips = [0.0, 0.2, 0.38, 0.45, 0.6, 0.79].map { ClockLook.flip.draw(turn.addingTimeInterval($0)) }
     write(frames, columns: 2, to: path)
+    write(brief, columns: 3, to: path.replacingOccurrences(of: ".png", with: "-claude.png"))
+    if ProcessInfo.processInfo.environment["FULL"] != nil { write(full, columns: 7, to: path.replacingOccurrences(of: ".png", with: "-claude-full.png")) }
     write(clocks, columns: 2, to: path.replacingOccurrences(of: ".png", with: "-clock.png"))
     if ProcessInfo.processInfo.environment["FLIP"] != nil { write(flips, columns: 3, to: path.replacingOccurrences(of: ".png", with: "-flip.png")) }
     write(looks, columns: 3, to: path.replacingOccurrences(of: ".png", with: "-system.png"))

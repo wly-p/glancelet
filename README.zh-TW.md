@@ -10,6 +10,8 @@ Glancelet 透過 USB 驅動 Arduino Nano 上的小型 OLED。畫面由 Mac 產�
 
 ![時鐘、系統與 Claude Code 畫面](docs/images/screens.png)
 
+![六種 Claude 樣式：等你、工作中、用量](docs/images/screens-claude.png)
+
 ![時鐘樣式：早上與晚上](docs/images/screens-clock.png)
 
 ![系統樣式：平常、忙碌與極限值](docs/images/screens-system.png)
@@ -19,6 +21,8 @@ Glancelet 透過 USB 驅動 Arduino Nano 上的小型 OLED。畫面由 Mac 產�
 - 選單列 App，內建即時預覽，沒有硬體也能用
 - 四種時鐘，以及七種 CPU、GPU、記憶體用量樣式
 - Claude Code 狀態：等你回覆、工作中、完成、中止，支援多個對話
+- Claude 用量額度：可以單獨顯示，也能和狀態輪流
+- 六種 Claude 樣式
 
 預計加入：
 
@@ -42,6 +46,8 @@ open app/build/Glancelet.app
 ```
 
 要顯示 Claude Code，請到「設定 > Claude」按「**連接 Claude Code**」。App 會先備份，再把 hooks 加進 Claude Code 設定；同一頁也可以移除。
+
+用量額度要在同一頁另外按「**連接用量額度**」。Claude Code 只會把這些數字傳給終端機裡的狀態列，而且限 Pro、Max、Ultra 方案。如果你已經有自己的狀態列，Glancelet 不會取代它。
 
 ## 試用原型
 

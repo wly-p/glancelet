@@ -30,12 +30,46 @@ public struct ClaudeHooks {
 
     public var isInstalled: Bool {
         guard let json = try? OrderedJSON(parsing: read()) else { return false }
-        return json == Self.adding(to: json)
+        return Self.hasHooks(json)
     }
 
     /// Returns where the previous settings were saved, or nil if nothing had to change.
-    @discardableResult public func install() throws -> URL? { try edit(Self.adding) }
-    @discardableResult public func remove() throws -> URL? { try edit(Self.removing) }
+    @discardableResult public func install() throws -> URL? { try edit { Self.hasHooks($0) ? $0 : Self.adding(to: $0) } }
+    @discardableResult public func remove() throws -> URL? { try edit { Self.removingStatusLine(from: Self.removing(from: $0)) } }
+
+    // MARK: Usage limits
+
+    public enum StatusLine: Sendable { case none, ours, other }
+
+    /// Claude Code reports usage limits only to a status line, and there can be just one.
+    public var statusLine: StatusLine {
+        guard let json = try? OrderedJSON(parsing: read()), let line = json["statusLine"] else { return .none }
+        return Self.isOurs(line) ? .ours : .other
+    }
+
+    /// Does nothing when another status line is in place.
+    @discardableResult public func installStatusLine() throws -> URL? {
+        try edit { json in
+            guard json["statusLine"] == nil else { return json }
+            var json = json
+            json["statusLine"] = .object([("type", .string("command")), ("command", .string(Self.command))])
+            return json
+        }
+    }
+
+    @discardableResult public func removeStatusLine() throws -> URL? { try edit(Self.removingStatusLine) }
+
+    private static func isOurs(_ line: OrderedJSON) -> Bool { line["command"]?.text().contains(marker) ?? false }
+
+    private static func removingStatusLine(from json: OrderedJSON) -> OrderedJSON {
+        guard let line = json["statusLine"], isOurs(line) else { return json }
+        var json = json
+        json["statusLine"] = nil
+        return json
+    }
+
+    /// Other settings may come before or after the hooks.
+    private static func hasHooks(_ json: OrderedJSON) -> Bool { json["hooks"] != nil && json["hooks"] == adding(to: json)["hooks"] }
 
     private func read() throws -> String {
         guard FileManager.default.fileExists(atPath: url.path) else { return "{}" }

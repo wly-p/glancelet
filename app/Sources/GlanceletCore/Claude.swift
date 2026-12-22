@@ -8,12 +8,18 @@ public struct ClaudeScene: Equatable, Sendable {
     public var name: String
     public var count: Int
     public var index: Int
+    /// When the session got into this state.
+    public var since: Date
+    /// How many sessions are in each state.
+    public var tally: [State: Int]
 
-    public init(state: State, name: String, count: Int = 1, index: Int = 0) {
+    public init(state: State, name: String, count: Int = 1, index: Int = 0, since: Date = .distantPast, tally: [State: Int] = [:]) {
         self.state = state
         self.name = name
         self.count = count
         self.index = index
+        self.since = since
+        self.tally = tally
     }
 }
 
@@ -32,6 +38,7 @@ public struct ClaudeSessions: Sendable {
 
     private var sessions: [String: Session] = [:]
     public var doneFor: TimeInterval = 600
+    private var limited: Date?
 
     public init() {}
 
@@ -74,12 +81,16 @@ public struct ClaudeSessions: Sendable {
         case "Stop":
             let tasks = event["background_tasks"] as? [[String: Any]] ?? []
             finish(tasks.contains { ["subagent", "workflow"].contains($0["type"] as? String) } ? .working : .done)
-        case "StopFailure": finish(.failed)
+        case "StopFailure":
+            finish(.failed)
+            if event["error"] as? String == "rate_limit" { limited = now }
         case "Interrupt": finish(nil)
         default: break
         }
         if !s.prompts.isEmpty { s.state = .working }  // what it goes back to once answered
         if s.shown != before { s.changed = now }
+        // Claude answering again means the limit is over.
+        if ["PostToolUse", "PostToolBatch", "Stop"].contains(kind) { limited = nil }
         sessions[id] = s
     }
 
@@ -93,13 +104,17 @@ public struct ClaudeSessions: Sendable {
         }
     }
 
+    /// Whether Claude Code stopped at a usage limit and has not worked since.
+    public func hitLimit(at now: Date = Date()) -> Bool { limited.map { now.timeIntervalSince($0) < 5 * 3600 } ?? false }
+
     public func scene(at now: Date = Date()) -> ClaudeScene? {
         let states = sessions.values.compactMap { s in s.shown.map { ($0, s) } }
         guard let top = states.map(\.0).min(by: { $0.rawValue < $1.rawValue }) else { return nil }
         let group = states.filter { $0.0 == top }.map(\.1).sorted { ($0.changed, $0.name) > ($1.changed, $1.name) }
         // Several sessions take turns, four seconds each.
         let index = Int(now.timeIntervalSinceReferenceDate / 4) % group.count
-        return ClaudeScene(state: top, name: group[index].name, count: group.count, index: index)
+        return ClaudeScene(state: top, name: group[index].name, count: group.count, index: index, since: group[index].changed,
+                           tally: Dictionary(states.map { ($0.0, 1) }, uniquingKeysWith: +))
     }
 
     private static func key(_ event: [String: Any], _ agent: String) -> String {

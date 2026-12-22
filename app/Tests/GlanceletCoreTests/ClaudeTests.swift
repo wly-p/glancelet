@@ -17,7 +17,7 @@ private func bash(_ command: String) -> [String: Any] { ["tool_name": "Bash", "t
         c.apply(event("SessionStart"), at: start)
         #expect(c.scene(at: start) == nil)
         c.apply(event("UserPromptSubmit"), at: start)
-        #expect(c.scene(at: start) == ClaudeScene(state: .working, name: "s1"))
+        #expect(c.scene(at: start) == ClaudeScene(state: .working, name: "s1", since: start, tally: [.working: 1]))
         c.apply(event("PermissionRequest", "s1", bash("rm x")), at: start)
         #expect(c.scene(at: start)?.state == .waiting)
         c.apply(event("PostToolUse", "s1", bash("rm x")), at: start)
@@ -66,7 +66,7 @@ private func bash(_ command: String) -> [String: Any] { ["tool_name": "Bash", "t
         c.apply(event("Stop", "a"), at: start)
         c.apply(event("PermissionRequest", "b", bash("x")), at: start)
         c.expire(at: start + 601)
-        #expect(c.scene(at: start) == ClaudeScene(state: .waiting, name: "b"))
+        #expect(c.scene(at: start) == ClaudeScene(state: .waiting, name: "b", since: start, tally: [.waiting: 1]))
     }
 }
 

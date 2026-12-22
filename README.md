@@ -13,6 +13,8 @@ reflashing the board.
 
 ![Clock, system and Claude Code screens](docs/images/screens.png)
 
+![Six Claude looks: waiting, working and usage](docs/images/screens-claude.png)
+
 ![Clock looks at two times of day](docs/images/screens-clock.png)
 
 ![System looks, calm, busy and at their limits](docs/images/screens-system.png)
@@ -22,6 +24,8 @@ reflashing the board.
 - Menu bar app with a live preview, usable without any hardware
 - Four clocks, and seven looks for CPU, GPU and memory use
 - Claude Code status: waiting for you, working, done or stopped, across several sessions
+- Claude usage limits, on their own or in turn with the status
+- Six looks for the Claude screens
 
 Planned:
 
@@ -47,6 +51,10 @@ open app/build/Glancelet.app
 
 To show Claude Code, open Settings > Claude and choose **Connect Claude Code**. This adds
 hooks to your Claude Code settings after saving a backup; the same page removes them.
+
+Usage limits need one more step on that page, **Connect usage limits**. Claude Code reports them only
+to a status line, while it runs in a terminal, and only for Pro, Max and Ultra plans. Glancelet never
+replaces a status line you already have.
 
 ## Try the prototype
 

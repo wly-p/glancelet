@@ -69,7 +69,7 @@ public enum Fonts {
         let base = NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight)
         return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? base
     }
-    public static let label = rounded(13, .bold)
+    public static let label = rounded(13, .semibold)
     /// Dense scripts need a font drawn for the pixel grid; outlines blur into blobs at this size.
     public static func small(for text: String) -> NSFont {
         guard text.unicodeScalars.contains(where: { $0.value >= 0x2E80 }) else { return .systemFont(ofSize: 11, weight: .semibold) }

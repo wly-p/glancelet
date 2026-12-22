@@ -54,7 +54,11 @@ absent -> found -> booting (~2 s) -> connected
 - Hooks send status to the app over a local connection, not a shared file.
 - Finished sessions disappear after 10 minutes; silent sessions expire.
 - Session names may come from the session title; fall back to the folder name.
-- Usage is shown only if an official source provides it. The app never reads credentials.
+- Usage limits come from Claude Code's status line, which needs a separate step. An existing status
+  line is never replaced. The app never reads credentials.
+- Old usage numbers show when they arrived, and disappear when their window resets.
+- Status and usage can take turns: 10 seconds of status, 5 of usage. From 90% a warning appears for 15
+  seconds each minute; at the limit, for 15 of every 30 seconds. NEED YOU always comes first.
 - Installing the hooks shows the change first and backs up the settings. Removing
   the integration deletes only what Glancelet added.
 

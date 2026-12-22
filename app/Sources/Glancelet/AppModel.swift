@@ -3,7 +3,7 @@ import GlanceletCore
 import ServiceManagement
 
 enum StyleChoice: String, CaseIterable, Identifiable {
-    case clock, system, rotate
+    case clock, system, usage, rotate
     var id: Self { self }
 }
 
@@ -19,6 +19,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var status = LinkStatus.searching
     @Published private(set) var hooksInstalled = false
     @Published private(set) var heardFromClaude = false
+    @Published private(set) var statusLine = ClaudeHooks.StatusLine.none
+    @Published private(set) var hasUsage = false
     @Published private(set) var eventError: String?
     @Published var notice: String?
     @Published var paused = false { didSet { updatePower() } }
@@ -27,6 +29,9 @@ final class AppModel: ObservableObject {
     @Published var clock: ClockLook { didSet { defaults.set(clock.rawValue, forKey: "clock"); tick() } }
     @Published var look: SystemLook { didSet { defaults.set(look.rawValue, forKey: "look"); tick() } }
     @Published private(set) var metrics: [Metric] { didSet { defaults.set(metrics.map(\.rawValue), forKey: "metrics"); tick() } }
+    @Published private(set) var rotation: [Style] { didSet { defaults.set(rotation.map(\.rawValue), forKey: "rotation"); tick() } }
+    @Published var claudeLook: ClaudeLook { didSet { defaults.set(claudeLook.rawValue, forKey: "claudeLook"); tick() } }
+    @Published var content: ClaudeContent { didSet { defaults.set(content.rawValue, forKey: "claudeContent"); tick() } }
     @Published var showClaude: Bool { didSet { defaults.set(showClaude, forKey: "showClaude"); tick() } }
     @Published var brightness: Double { didSet { defaults.set(brightness, forKey: "brightness"); link.setContrast(UInt8(brightness)) } }
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -36,6 +41,8 @@ final class AppModel: ObservableObject {
     private let link: DeviceLink
     private let sampler = SystemSampler()
     private var sessions = ClaudeSessions()
+    private var usage = ClaudeUsage()
+    private var tourStart: Date?
     private var server: EventServer?
     private var timer: Timer?
     private var lastSample = Date.distantPast
@@ -51,9 +58,14 @@ final class AppModel: ObservableObject {
         look = SystemLook(rawValue: defaults.string(forKey: "look") ?? "") ?? .numbers
         let saved = defaults.stringArray(forKey: "metrics") ?? []
         metrics = saved.isEmpty ? Metric.allCases : Metric.allCases.filter { saved.contains($0.rawValue) }
+        let turns = defaults.stringArray(forKey: "rotation") ?? []
+        rotation = turns.isEmpty ? Style.allCases : Style.allCases.filter { turns.contains($0.rawValue) }
+        claudeLook = ClaudeLook(rawValue: defaults.string(forKey: "claudeLook") ?? "") ?? .eyes
+        content = ClaudeContent(rawValue: defaults.string(forKey: "claudeContent") ?? "") ?? .turns
         showClaude = defaults.bool(forKey: "showClaude")
         brightness = min(255, max(1, defaults.double(forKey: "brightness")))
         link = DeviceLink(preferredPort: defaults.string(forKey: "port"))
+        if let data = defaults.data(forKey: "usage"), let saved = try? JSONDecoder().decode(ClaudeUsage.self, from: data) { usage = saved }
     }
 
     /// False if another copy is already running.
@@ -69,6 +81,7 @@ final class AppModel: ObservableObject {
             eventError = "\(error)"
         }
         hooksInstalled = hooks.isInstalled
+        statusLine = hooks.statusLine
         // Without this macOS slows our timers, since the app never has a visible window.
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Updating the display")
         link.onStatus = { [weak self] s in DispatchQueue.main.async { MainActor.assumeIsolated { self?.status = s } } }
@@ -92,6 +105,9 @@ final class AppModel: ObservableObject {
     private func receive(_ event: [String: Any]) {
         heardFromClaude = true
         sessions.apply(event)
+        let before = usage
+        usage.apply(event)
+        if usage != before, let data = try? JSONEncoder().encode(usage) { defaults.set(data, forKey: "usage") }
         tick()
     }
 
@@ -102,18 +118,25 @@ final class AppModel: ObservableObject {
             sampler.sample(at: now)
             sessions.expire(at: now)
         }
-        let claude = showClaude ? sessions.scene(at: now) : nil
+        let known = usage.current(at: now)
+        if hasUsage == known.isEmpty { hasUsage = !known.isEmpty }
         let new: Frame
-        var interval = 0.08
-        if let claude {
-            new = ClaudeFace.draw(claude, now: now)
+        let interval: TimeInterval
+        if let (screen, sample) = tour(at: now) {
+            new = claudeLook.draw(screen, usage: sample, now: now)
+            interval = ClaudeLook.interval(screen)
+        } else if showClaude, let screen = ClaudeScreen.choose(sessions.scene(at: now), limit: known.limit(at: now, hit: sessions.hitLimit(at: now)),
+                                                               hasUsage: hasUsage, content: content, at: now) {
+            new = claudeLook.draw(screen, usage: known, now: now)
+            interval = ClaudeLook.interval(screen)
         } else {
             let chosen: Style = switch style {
             case .clock: .clock
             case .system: .system
-            case .rotate: Int(now.timeIntervalSinceReferenceDate / 15) % 2 == 0 ? .clock : .system
+            case .usage: .usage
+            case .rotate: turn(at: now)
             }
-            let scene = Scene(now: now, system: sampler.stats, clock: clock, look: look, metrics: metrics)
+            let scene = Scene(now: now, system: sampler.stats, clock: clock, look: look, metrics: metrics, claude: claudeLook, usage: known)
             interval = chosen.interval(scene)
             new = chosen.draw(scene)
         }
@@ -125,6 +148,19 @@ final class AppModel: ObservableObject {
         }
         RunLoop.main.add(next, forMode: .common)
         timer = next
+    }
+
+    /// Styles take turns, 15 seconds each. Usage sits out while there is nothing to show.
+    private func turn(at now: Date) -> Style {
+        let ready = rotation.filter { $0 != .usage || hasUsage }
+        return ready.isEmpty ? rotation[0] : ready[Int(now.timeIntervalSinceReferenceDate / 15) % ready.count]
+    }
+
+    private func tour(at now: Date) -> (ClaudeScreen, ClaudeUsage)? {
+        guard let start = tourStart else { return nil }
+        let i = Int(now.timeIntervalSince(start) / 3)
+        guard (0..<ClaudeTour.count).contains(i) else { tourStart = nil; return nil }
+        return ClaudeTour.step(i, now: now)
     }
 
     // MARK: Power
@@ -156,14 +192,25 @@ final class AppModel: ObservableObject {
         if !new.isEmpty { metrics = new }
     }
 
+    func setRotation(_ style: Style, _ on: Bool) {
+        let new = Style.allCases.filter { $0 == style ? on : rotation.contains($0) }
+        if !new.isEmpty { rotation = new }
+    }
+
+    /// Goes through every Claude screen with sample data.
+    func startTour() { tourStart = Date(); tick() }
+
     var connected: Bool { if case .connected = status { true } else { false } }
     func setConnected(_ on: Bool) { link.setEnabled(on) }
     func usePort(_ path: String) { link.usePort(path) }
     func retry() { link.retry() }
 
-    func setHooks(_ install: Bool) {
+    func setHooks(_ install: Bool) { edit { install ? try hooks.install() : try hooks.remove() } }
+    func setStatusLine(_ install: Bool) { edit { install ? try hooks.installStatusLine() : try hooks.removeStatusLine() } }
+
+    private func edit(_ change: () throws -> URL?) {
         do {
-            let backup = install ? try hooks.install() : try hooks.remove()
+            let backup = try change()
             notice = backup.map { String(localized: "Previous settings saved as \($0.lastPathComponent)") }
         } catch ClaudeHooks.Failure.unreadable {
             notice = String(localized: "Nothing was changed: the settings file is not plain JSON.")
@@ -173,6 +220,7 @@ final class AppModel: ObservableObject {
             notice = error.localizedDescription
         }
         hooksInstalled = hooks.isInstalled
+        statusLine = hooks.statusLine
     }
 
     func setLaunchAtLogin(_ on: Bool) {

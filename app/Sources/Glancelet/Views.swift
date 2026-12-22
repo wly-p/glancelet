@@ -40,12 +40,14 @@ struct MenuPanel: View {
             Picker("Style", selection: $model.style) {
                 Text("Clock").tag(StyleChoice.clock)
                 Text("System").tag(StyleChoice.system)
+                Text("Usage").tag(StyleChoice.usage)
                 Text("Rotate").tag(StyleChoice.rotate)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             LookOptions(model: model)
             Toggle("Show Claude Code when active", isOn: $model.showClaude)
+            ClaudeOptions(model: model)
             if model.showClaude, !model.hooksInstalled {
                 Button("Connect Claude Code…") { settings() }
             }
@@ -75,7 +77,18 @@ private struct LookOptions: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        if model.style != .system {
+        if model.style == .rotate {
+            HStack(spacing: 12) {
+                Text("Take turns")
+                Spacer()
+                ForEach(Style.allCases, id: \.self) { style in
+                    Toggle(isOn: Binding(get: { model.rotation.contains(style) }, set: { model.setRotation(style, $0) })) { label(style) }
+                        .disabled(model.rotation == [style])
+                }
+            }
+            .toggleStyle(.checkbox)
+        }
+        if shows(.clock) {
             Picker("Clock look", selection: $model.clock) {
                 Text("Numbers").tag(ClockLook.numbers)
                 Text("Flip cards").tag(ClockLook.flip)
@@ -83,7 +96,19 @@ private struct LookOptions: View {
                 Text("Sun and moon").tag(ClockLook.sky)
             }
         }
-        if model.style != .clock { system }
+        if shows(.system) { system }
+    }
+
+    private func shows(_ style: Style) -> Bool {
+        model.style == .rotate ? model.rotation.contains(style) : model.style.rawValue == style.rawValue
+    }
+
+    private func label(_ style: Style) -> Text {
+        switch style {
+        case .clock: Text("Clock")
+        case .system: Text("System")
+        case .usage: Text("Usage")
+        }
     }
 
     @ViewBuilder private var system: some View {
@@ -106,6 +131,29 @@ private struct LookOptions: View {
                 }
             }
             .toggleStyle(.checkbox)
+        }
+    }
+}
+
+/// How Claude looks, and what its screens go through.
+private struct ClaudeOptions: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Picker("Claude look", selection: $model.claudeLook) {
+            Text("Eyes").tag(ClaudeLook.eyes)
+            Text("Large words").tag(ClaudeLook.words)
+            Text("Cat").tag(ClaudeLook.cat)
+            Text("Scoreboard").tag(ClaudeLook.score)
+            Text("Icon and time").tag(ClaudeLook.icons)
+            Text("Classic eyes").tag(ClaudeLook.classic)
+        }
+        if model.showClaude {
+            Picker("Claude shows", selection: $model.content) {
+                Text("Status").tag(ClaudeContent.status)
+                Text("Usage").tag(ClaudeContent.usage)
+                Text("Status and usage in turn").tag(ClaudeContent.turns)
+            }
         }
     }
 }
@@ -146,6 +194,7 @@ private struct StatusRow: View {
 struct SettingsView: View {
     @ObservedObject var model: AppModel
     @State private var confirming = false
+    @State private var confirmingUsage = false
 
     var body: some View {
         TabView {
@@ -159,6 +208,7 @@ struct SettingsView: View {
                 Picker("Style", selection: $model.style) {
                     Text("Clock").tag(StyleChoice.clock)
                     Text("System").tag(StyleChoice.system)
+                Text("Usage").tag(StyleChoice.usage)
                     Text("Rotate").tag(StyleChoice.rotate)
                 }
                 LookOptions(model: model)
@@ -186,12 +236,35 @@ struct SettingsView: View {
             .tabItem { Label("Device", systemImage: "cable.connector") }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 340)
+        .frame(width: 460, height: 440)
     }
 
     private var claude: some View {
         Form {
-            Toggle("Show Claude Code when active", isOn: $model.showClaude)
+            Section {
+                Toggle("Show Claude Code when active", isOn: $model.showClaude)
+                ClaudeOptions(model: model)
+                Button("Preview all screens") { model.startTour() }
+            }
+            Section {
+                LabeledContent("Usage limits") {
+                    switch model.statusLine {
+                    case .none: Text("Not connected")
+                    case .ours: Text(model.hasUsage ? "Connected" : "Waiting for the first numbers")
+                    case .other: Text("Another status line is in use")
+                    }
+                }
+                if model.statusLine == .none { Button("Connect usage limits…") { confirmingUsage = true } }
+                if model.statusLine == .ours { Button("Remove usage limits") { model.setStatusLine(false) } }
+            } footer: {
+                Text("Claude Code reports these only while it runs in a terminal, with a Pro, Max or Ultra plan.")
+            }
+            .confirmationDialog("Add a status line to Claude Code?", isPresented: $confirmingUsage) {
+                Button("Add status line") { model.setStatusLine(true) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Glancelet adds a status line to \(model.hooks.path) that shows nothing and passes your usage limits to the app. A backup is saved first.")
+            }
             Section {
                 LabeledContent("Claude Code") {
                     Text(!model.hooksInstalled ? "Not connected" : model.heardFromClaude ? "Connected" : "Waiting for the first event")

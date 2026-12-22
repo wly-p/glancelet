@@ -13,9 +13,7 @@ public enum ClockLook: String, CaseIterable, Sendable {
         case .eyes: Self.eyes(now)
         case .sky: Self.sky(now)
         }
-        // OLED pixels wear out where they are always lit, so the picture drifts a pixel
-        // every three minutes. Only sideways: up or down would cross the color boundary.
-        return frame.shifted([0, 1, 0, -1][Int(now.timeIntervalSinceReferenceDate / 180) % 4])
+        return frame.drifting(at: now)
     }
 
     /// Seconds until the picture is worth drawing again.
@@ -160,6 +158,12 @@ private extension Canvas {
 }
 
 extension Frame {
+    /// OLED pixels wear out where they are always lit, so the picture drifts a pixel
+    /// every three minutes. Only sideways: up or down would cross the color boundary.
+    func drifting(at now: Date) -> Frame {
+        shifted([0, 1, 0, -1][Int(now.timeIntervalSinceReferenceDate / 180) % 4])
+    }
+
     func shifted(_ dx: Int) -> Frame {
         guard dx != 0 else { return self }
         var f = Frame(width: width, height: height)
