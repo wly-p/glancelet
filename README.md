@@ -13,7 +13,9 @@ reflashing the board.
 
 ![Clock, system and Claude Code screens](docs/images/screens.png)
 
-![Six Claude looks: waiting, working and usage](docs/images/screens-claude.png)
+![Claude status looks: waiting, working and done](docs/images/screens-claude.png)
+
+![Claude usage looks](docs/images/screens-usage.png)
 
 ![Clock looks at two times of day](docs/images/screens-clock.png)
 

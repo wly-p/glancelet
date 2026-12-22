@@ -59,9 +59,12 @@ func render(to path: String) {
         ("Claude status", claude(.eyes, 0, noon)), ("Claude usage", claude(.eyes, 4, noon)),
         ("Working", claude(.eyes, 1, at(10.8))), ("Usage nearly spent", claude(.eyes, 5, noon)),
     ])
-    sheet("-claude", 3, [ClaudeLook.eyes, .bigEyes, .words, .cat, .score, .icons].flatMap { look in
-        [(look.title(for: .status), claude(look, 0, noon)), (nil, claude(look, 1, noon)), (look.title(for: .usage), claude(look, 4, noon))]
+    let claudeLooks: [ClaudeLook] = [.eyes, .bigEyes, .words, .cat, .score, .icons]
+    let done = ClaudeScreen.status(ClaudeScene(state: .done, name: "Fix checkout", since: noon - 300, tally: [.done: 2]))
+    sheet("-claude", 3, claudeLooks.flatMap { look in
+        [(look.title(for: .status), claude(look, 0, noon)), (nil, claude(look, 1, noon)), (nil, look.draw(done, usage: ClaudeUsage(), now: noon))]
     })
+    sheet("-usage", 3, claudeLooks.map { ($0.title(for: .usage), claude($0, 4, noon)) })
     sheet("-clock", 2, ClockLook.allCases.flatMap { look in
         [(look.title, look.draw(day)), (nil, look.draw(day.addingTimeInterval(12 * 3600 + 8 * 60 - 20)))]
     })

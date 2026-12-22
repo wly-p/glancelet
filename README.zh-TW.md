@@ -10,7 +10,9 @@ Glancelet 透過 USB 驅動 Arduino Nano 上的小型 OLED。畫面由 Mac 產�
 
 ![時鐘、系統與 Claude Code 畫面](docs/images/screens.zh-TW.png)
 
-![六種 Claude 樣式：等你、工作中、用量](docs/images/screens-claude.zh-TW.png)
+![Claude 狀態樣式：等你、工作中、完成](docs/images/screens-claude.zh-TW.png)
+
+![Claude 用量樣式](docs/images/screens-usage.zh-TW.png)
 
 ![時鐘樣式：早上與晚上](docs/images/screens-clock.zh-TW.png)
 
