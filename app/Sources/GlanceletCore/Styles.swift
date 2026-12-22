@@ -4,12 +4,14 @@ import AppKit
 public struct Scene: Sendable {
     public var now: Date
     public var system: SystemStats
+    public var clock: ClockLook
     public var look: SystemLook
     public var metrics: [Metric]
 
-    public init(now: Date = Date(), system: SystemStats = SystemStats(), look: SystemLook = .numbers, metrics: [Metric] = Metric.allCases) {
+    public init(now: Date = Date(), system: SystemStats = SystemStats(), clock: ClockLook = .numbers, look: SystemLook = .numbers, metrics: [Metric] = Metric.allCases) {
         self.now = now
         self.system = system
+        self.clock = clock
         self.look = look
         self.metrics = metrics
     }
@@ -20,31 +22,21 @@ public enum Style: String, CaseIterable, Sendable {
 
     public func draw(_ scene: Scene) -> Frame {
         switch self {
-        case .clock: Self.drawClock(scene)
+        case .clock: scene.clock.draw(scene.now)
         case .system: scene.look.draw(scene.system, metrics: scene.metrics, now: scene.now)
         }
     }
 
-    // Rows 0-15 are yellow and 16-63 blue on common panels, so nothing crosses row 16.
-
-    private static let day = formatter("EEE d MMM"), time = formatter("HH:mm")
-
-    private static func formatter(_ format: String) -> DateFormatter {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = format
-        return f
-    }
-
-    static func drawClock(_ scene: Scene) -> Frame {
-        var c = Canvas()
-        c.text(day.string(from: scene.now), x: 64, baseline: 12, font: Fonts.label, align: .center)
-        c.text(time.string(from: scene.now), x: 64, baseline: 54, font: Fonts.rounded(45, .semibold), align: .center)
-        let second = Calendar.current.component(.second, from: scene.now)
-        c.fill(4, 61, second * 120 / 59, 2)
-        return c.frame
+    /// Seconds until the picture is worth drawing again.
+    public func interval(_ scene: Scene) -> TimeInterval {
+        switch self {
+        case .clock: scene.clock.interval(at: scene.now)
+        case .system: scene.look.isAnimated ? 0.08 : 0.5
+        }
     }
 }
+
+// Rows 0-15 are yellow and 16-63 blue on common panels, so nothing crosses row 16.
 
 /// The Claude screens share the eyes of the device's own idle animation.
 public enum ClaudeFace {

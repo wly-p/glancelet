@@ -24,6 +24,7 @@ final class AppModel: ObservableObject {
     @Published var paused = false { didSet { updatePower() } }
 
     @Published var style: StyleChoice { didSet { defaults.set(style.rawValue, forKey: "style"); tick() } }
+    @Published var clock: ClockLook { didSet { defaults.set(clock.rawValue, forKey: "clock"); tick() } }
     @Published var look: SystemLook { didSet { defaults.set(look.rawValue, forKey: "look"); tick() } }
     @Published private(set) var metrics: [Metric] { didSet { defaults.set(metrics.map(\.rawValue), forKey: "metrics"); tick() } }
     @Published var showClaude: Bool { didSet { defaults.set(showClaude, forKey: "showClaude"); tick() } }
@@ -46,6 +47,7 @@ final class AppModel: ObservableObject {
     init() {
         defaults.register(defaults: ["style": "clock", "showClaude": true, "brightness": 207.0])
         style = StyleChoice(rawValue: defaults.string(forKey: "style") ?? "") ?? .clock
+        clock = ClockLook(rawValue: defaults.string(forKey: "clock") ?? "") ?? .numbers
         look = SystemLook(rawValue: defaults.string(forKey: "look") ?? "") ?? .numbers
         let saved = defaults.stringArray(forKey: "metrics") ?? []
         metrics = saved.isEmpty ? Metric.allCases : Metric.allCases.filter { saved.contains($0.rawValue) }
@@ -102,7 +104,7 @@ final class AppModel: ObservableObject {
         }
         let claude = showClaude ? sessions.scene(at: now) : nil
         let new: Frame
-        var animated = claude != nil
+        var interval = 0.08
         if let claude {
             new = ClaudeFace.draw(claude, now: now)
         } else {
@@ -111,14 +113,14 @@ final class AppModel: ObservableObject {
             case .system: .system
             case .rotate: Int(now.timeIntervalSinceReferenceDate / 15) % 2 == 0 ? .clock : .system
             }
-            animated = chosen == .system && look.isAnimated
-            new = chosen.draw(Scene(now: now, system: sampler.stats, look: look, metrics: metrics))
+            let scene = Scene(now: now, system: sampler.stats, clock: clock, look: look, metrics: metrics)
+            interval = chosen.interval(scene)
+            new = chosen.draw(scene)
         }
         if new != screen.frame { screen.frame = new }
         link.show(new)
-        // Moving screens need more frames; the others change once a second.
         timer?.invalidate()
-        let next = Timer(timeInterval: animated && !dark ? 0.08 : 0.5, repeats: false) { [weak self] _ in
+        let next = Timer(timeInterval: dark ? 0.5 : interval, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         RunLoop.main.add(next, forMode: .common)

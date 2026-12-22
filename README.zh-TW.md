@@ -10,12 +10,14 @@ Glancelet 透過 USB 驅動 Arduino Nano 上的小型 OLED。畫面由 Mac 產�
 
 ![時鐘、系統與 Claude Code 畫面](docs/images/screens.png)
 
+![時鐘樣式：早上與晚上](docs/images/screens-clock.png)
+
 ![系統樣式：平常、忙碌與極限值](docs/images/screens-system.png)
 
 ## 功能
 
 - 選單列 App，內建即時預覽，沒有硬體也能用
-- 時鐘，以及七種 CPU、GPU、記憶體用量樣式
+- 四種時鐘，以及七種 CPU、GPU、記憶體用量樣式
 - Claude Code 狀態：等你回覆、工作中、完成、中止，支援多個對話
 
 預計加入：

@@ -13,12 +13,14 @@ reflashing the board.
 
 ![Clock, system and Claude Code screens](docs/images/screens.png)
 
+![Clock looks at two times of day](docs/images/screens-clock.png)
+
 ![System looks, calm, busy and at their limits](docs/images/screens-system.png)
 
 ## Features
 
 - Menu bar app with a live preview, usable without any hardware
-- Clock, and seven looks for CPU, GPU and memory use
+- Four clocks, and seven looks for CPU, GPU and memory use
 - Claude Code status: waiting for you, working, done or stopped, across several sessions
 
 Planned:

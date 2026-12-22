@@ -44,7 +44,7 @@ struct MenuPanel: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            if model.style != .clock { SystemOptions(model: model) }
+            LookOptions(model: model)
             Toggle("Show Claude Code when active", isOn: $model.showClaude)
             if model.showClaude, !model.hooksInstalled {
                 Button("Connect Claude Code…") { settings() }
@@ -70,11 +70,23 @@ struct MenuPanel: View {
     }
 }
 
-/// Which system look to use, and which metrics the single-metric looks go through.
-private struct SystemOptions: View {
+/// How the chosen styles look, and which metrics the single-metric looks go through.
+private struct LookOptions: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
+        if model.style != .system {
+            Picker("Clock look", selection: $model.clock) {
+                Text("Numbers").tag(ClockLook.numbers)
+                Text("Flip cards").tag(ClockLook.flip)
+                Text("Eyes").tag(ClockLook.eyes)
+                Text("Sun and moon").tag(ClockLook.sky)
+            }
+        }
+        if model.style != .clock { system }
+    }
+
+    @ViewBuilder private var system: some View {
         Picker("System look", selection: $model.look) {
             Text("Numbers").tag(SystemLook.numbers)
             Text("Rings").tag(SystemLook.rings)
@@ -149,7 +161,7 @@ struct SettingsView: View {
                     Text("System").tag(StyleChoice.system)
                     Text("Rotate").tag(StyleChoice.rotate)
                 }
-                if model.style != .clock { SystemOptions(model: model) }
+                LookOptions(model: model)
                 Slider(value: $model.brightness, in: 1...255) { Text("Brightness") }
             }
             .tabItem { Label("Display", systemImage: "display") }

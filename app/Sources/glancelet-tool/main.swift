@@ -51,7 +51,12 @@ func render(to path: String) {
         ClaudeFace.draw(ClaudeScene(state: .failed, name: "docs"), now: at(12)),
     ]
     let looks = SystemLook.allCases.flatMap { look in [calm, hot, edge].map { look.draw($0, now: at(1.2)) } }
+    let clocks = ClockLook.allCases.flatMap { look in [day, day.addingTimeInterval(12 * 3600 + 8 * 60 - 20)].map { look.draw($0) } }
+    let turn = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 11))!
+    let flips = [0.0, 0.2, 0.38, 0.45, 0.6, 0.79].map { ClockLook.flip.draw(turn.addingTimeInterval($0)) }
     write(frames, columns: 2, to: path)
+    write(clocks, columns: 2, to: path.replacingOccurrences(of: ".png", with: "-clock.png"))
+    if ProcessInfo.processInfo.environment["FLIP"] != nil { write(flips, columns: 3, to: path.replacingOccurrences(of: ".png", with: "-flip.png")) }
     write(looks, columns: 3, to: path.replacingOccurrences(of: ".png", with: "-system.png"))
 }
 
