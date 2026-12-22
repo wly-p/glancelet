@@ -122,7 +122,12 @@ case "hooks":
     guard let file = args.dropFirst().first else { print("usage: glancelet-tool hooks <settings.json>"); exit(2) }
     try ClaudeHooks(settings: URL(fileURLWithPath: file)).install()
 case "render": render(to: args.dropFirst().first ?? "screens.png")
+case "flash":
+    guard let file = args.dropFirst().first, let port = args.dropFirst(2).first ?? PortFinder.candidates().first else { print("usage: glancelet-tool flash <file.hex> [port]"); exit(2) }
+    let start = Date()
+    try FirmwareInstaller.install(FirmwareImage(contentsOf: URL(fileURLWithPath: file)), port: port) { if $0 == 1 { print("verified") } }
+    print(String(format: "%.1f s", Date().timeIntervalSince(start)))
 case "ports": PortFinder.candidates().forEach { print($0) }
 case "bench": bench(seconds: args.dropFirst().first.flatMap(Double.init) ?? 15)
-default: print("usage: glancelet-tool ports | bench [seconds] | render [file.png] | listen | hooks <settings.json>")
+default: print("usage: glancelet-tool ports | bench [seconds] | render [file.png] | listen | hooks <settings.json> | flash <file.hex> [port]")
 }

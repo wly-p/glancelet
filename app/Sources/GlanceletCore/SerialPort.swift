@@ -16,7 +16,7 @@ protocol Transport: AnyObject {
     func close()
 }
 
-final class SerialPort: Transport {
+final class SerialPort: ProgrammerPort {
     private var fd: Int32
 
     init(path: String, baud: UInt = 500_000) throws {
@@ -32,10 +32,7 @@ final class SerialPort: Transport {
             guard tcsetattr(fd, TCSANOW, &tio) == 0 else {
                 throw errno == EINVAL ? LinkError.stuck : LinkError.disconnected(Self.reason())
             }
-            var speed = speed_t(baud)
-            guard ioctl(fd, 0x8008_5402, &speed) == 0 else {  // IOSSIOSPEED
-                throw errno == EINVAL ? LinkError.stuck : LinkError.disconnected(Self.reason())
-            }
+            try setBaud(baud)
             var latency: UInt = 1000  // microseconds; IOSSDATALAT, optional
             _ = ioctl(fd, 0x8008_5400, &latency)
         } catch {
@@ -45,6 +42,20 @@ final class SerialPort: Transport {
     }
 
     deinit { close() }
+
+    func setBaud(_ baud: UInt) throws {
+        var speed = speed_t(baud)
+        guard ioctl(fd, 0x8008_5402, &speed) == 0 else {  // IOSSIOSPEED
+            throw errno == EINVAL ? LinkError.stuck : LinkError.disconnected(Self.reason())
+        }
+    }
+
+    func setReady(_ on: Bool) throws {
+        var lines = TIOCM_DTR | TIOCM_RTS
+        guard ioctl(fd, on ? 0x8004_746C : 0x8004_746B, &lines) == 0 else {  // TIOCMBIS, TIOCMBIC
+            throw LinkError.disconnected(Self.reason())
+        }
+    }
 
     func close() {
         guard fd >= 0 else { return }
