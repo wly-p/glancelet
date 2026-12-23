@@ -38,7 +38,7 @@ Arduino Nano（ATmega328P）和 0.96 吋 128x64 SSD1306 I2C OLED。接線方式�
 
 ## 安裝
 
-需要 macOS 14 以上。
+需要 Apple 晶片的 Mac 和 macOS 14 以上。
 
 1. 從[最新版本](https://github.com/wly-p/glancelet/releases/latest)下載 `.dmg`。
 2. 打開後，把 Glancelet 拖進「應用程式」。
@@ -48,7 +48,7 @@ App 已簽署，並通過 Apple 公證。
 
 ## 編譯 App
 
-需要 macOS 14 以上和 Xcode 16.4 以上。
+需要 Apple 晶片的 Mac、macOS 14 以上和 Xcode 16.4 以上。
 
 ```bash
 app/scripts/build-app.sh
@@ -57,8 +57,6 @@ app/scripts/build-app.sh
 ```bash
 open app/build/Glancelet.app
 ```
-
-`app/scripts/build-app.sh --universal` 會編譯 Apple 晶片與 Intel 通用版本。Intel 版目前只透過 Rosetta 試過。
 
 ## 設定
 
@@ -90,7 +88,7 @@ Glancelet 不會出現在 Dock，請看上方選單列的眼睛圖示。
 ## 已知限制
 
 - Nano 的 USB 晶片偶爾會停止回應，需要重插。原因還沒找到。
-- 還沒有實機測過：新版 bootloader 或 CH340 晶片的 Nano，以及 Intel Mac。
+- 還沒有實機測過：新版 bootloader 或 CH340 晶片的 Nano。
 
 ## 試用原型
 

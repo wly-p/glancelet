@@ -42,7 +42,7 @@ An Arduino Nano (ATmega328P) and a 0.96" 128x64 SSD1306 I2C OLED. See
 
 ## Install
 
-Requires macOS 14 or later.
+Requires a Mac with Apple silicon and macOS 14 or later.
 
 1. Download the `.dmg` from the [latest release](https://github.com/wly-p/glancelet/releases/latest).
 2. Open it and drag Glancelet to Applications.
@@ -52,7 +52,7 @@ The app is signed and notarized by Apple.
 
 ## Build the app
 
-Requires macOS 14 or later and Xcode 16.4 or later.
+Requires a Mac with Apple silicon, macOS 14 or later and Xcode 16.4 or later.
 
 ```bash
 app/scripts/build-app.sh
@@ -61,9 +61,6 @@ app/scripts/build-app.sh
 ```bash
 open app/build/Glancelet.app
 ```
-
-`app/scripts/build-app.sh --universal` builds for Apple silicon and Intel. The Intel version has
-only been tried through Rosetta.
 
 ## Set up
 
@@ -98,7 +95,7 @@ replaces a status line you already have.
 ## Known limits
 
 - The USB chip on the Nano sometimes stops responding until you replug it. The cause is not known yet.
-- Not tested on real hardware: Nanos with the new bootloader or a CH340 chip, and Intel Macs.
+- Not tested on real hardware: Nanos with the new bootloader or a CH340 chip.
 
 ## Try the prototype
 
